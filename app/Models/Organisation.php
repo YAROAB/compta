@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Referentiel;
+use App\Enums\RegimeFiscal;
+use App\Enums\SystemeComptable;
+use Database\Factories\OrganisationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * Entité tenant une comptabilité : entreprise, association, ONG ou projet.
+ *
+ * @property int $id
+ * @property string $nom
+ * @property string|null $sigle
+ * @property string|null $forme_juridique
+ * @property string|null $nif
+ * @property string|null $rccm
+ * @property string|null $adresse
+ * @property string|null $ville
+ * @property string $pays
+ * @property string|null $telephone
+ * @property string|null $email
+ * @property Referentiel $referentiel
+ * @property SystemeComptable $systeme
+ * @property RegimeFiscal|null $regime_fiscal
+ * @property bool $assujetti_tva
+ * @property string $devise
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable([
+    'nom', 'sigle', 'forme_juridique', 'nif', 'rccm', 'adresse', 'ville', 'pays',
+    'telephone', 'email', 'referentiel', 'systeme', 'regime_fiscal', 'assujetti_tva', 'devise',
+])]
+class Organisation extends Model
+{
+    /** @use HasFactory<OrganisationFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'referentiel' => Referentiel::class,
+            'systeme' => SystemeComptable::class,
+            'regime_fiscal' => RegimeFiscal::class,
+            'assujetti_tva' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Exercice, $this>
+     */
+    public function exercices(): HasMany
+    {
+        return $this->hasMany(Exercice::class)->orderByDesc('date_debut');
+    }
+}

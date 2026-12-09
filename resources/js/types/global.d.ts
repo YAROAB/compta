@@ -1,5 +1,9 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
+import type {
+    OrganisationCourante,
+    OrganisationResume,
+} from '@/types/comptabilite';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -19,6 +23,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            organisation: OrganisationCourante | null;
+            organisations: OrganisationResume[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

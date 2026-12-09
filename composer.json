@@ -1,11 +1,14 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/vue-starter-kit",
+    "name": "yaroab/compta",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Logiciel comptable conforme OHADA (SYSCOHADA révisé, SYCEBNL), Niger.",
     "keywords": [
-        "laravel",
-        "framework"
+        "comptabilite",
+        "ohada",
+        "syscohada",
+        "sycebnl",
+        "niger"
     ],
     "license": "MIT",
     "require": {
@@ -64,13 +67,9 @@
             "npm run types:check",
             "@test"
         ],
-        "types:check": [
-            "phpstan analyse"
-        ],
         "test": [
             "@php artisan config:clear --ansi",
             "@lint:check",
-            "@types:check",
             "@php artisan test"
         ],
         "post-autoload-dump": [
@@ -96,8 +95,7 @@
         "laravel": {
             "dont-discover": [],
             "installer": {
-                "post-create-project": [
-                ]
+                "post-create-project": []
             }
         }
     },

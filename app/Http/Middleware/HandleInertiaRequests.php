@@ -41,7 +41,34 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'organisation' => fn () => $this->organisationCourante($request),
+            'organisations' => fn () => $request->user()?->organisations()
+                ->orderBy('nom')
+                ->get(['organisations.id', 'nom', 'sigle'])
+                ->map(fn ($o) => ['id' => $o->id, 'nom' => $o->nom, 'sigle' => $o->sigle])
+                ?? [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function organisationCourante(Request $request): ?array
+    {
+        $organisation = $request->user()?->currentOrganisation;
+
+        if (! $organisation) {
+            return null;
+        }
+
+        return [
+            'id' => $organisation->id,
+            'nom' => $organisation->nom,
+            'sigle' => $organisation->sigle,
+            'referentiel' => $organisation->referentiel->value,
+            'referentiel_label' => $organisation->referentiel->label(),
+            'devise' => $organisation->devise,
         ];
     }
 }
