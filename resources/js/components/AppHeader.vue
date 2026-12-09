@@ -16,6 +16,7 @@ import {
     Receipt,
     FileSpreadsheet,
     FolderKanban,
+    Wallet,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -51,7 +52,7 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
-import { balance, dashboard, grandLivre } from '@/routes';
+import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
 import { index as comptes } from '@/routes/comptes';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as etats } from '@/routes/etats';
@@ -84,6 +85,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Écritures', href: ecritures(), icon: NotebookPen },
     { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
     { title: 'Balance', href: balance(), icon: Scale },
+    { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
     { title: 'TVA', href: tva(), icon: Receipt },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },

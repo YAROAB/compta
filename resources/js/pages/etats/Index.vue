@@ -37,6 +37,7 @@ const props = defineProps<{
         actif: Ligne[];
         passif: Ligne[];
         resultat: Ligne[];
+        tft: Ligne[];
         non_classes: { numero: string; libelle: string; solde: number }[];
     } | null;
 }>();
@@ -52,8 +53,9 @@ const onglets = [
     { cle: 'actif', titre: 'Bilan actif' },
     { cle: 'passif', titre: 'Bilan passif' },
     { cle: 'resultat', titre: 'Compte de résultat' },
+    { cle: 'tft', titre: 'Flux de trésorerie' },
 ] as const;
-const onglet = ref<'actif' | 'passif' | 'resultat'>('actif');
+const onglet = ref<'actif' | 'passif' | 'resultat' | 'tft'>('actif');
 
 const lignes = computed(() => props.etats?.[onglet.value] ?? []);
 const titre = computed(
@@ -65,6 +67,9 @@ const totalActif = computed(
 );
 const totalPassif = computed(
     () => props.etats?.passif.find((l) => l.ref === 'DZ')?.net ?? 0,
+);
+const fluxNonVentiles = computed(
+    () => props.etats?.tft.find((l) => l.ref === 'FR')?.net ?? 0,
 );
 const equilibre = computed(
     () =>
@@ -182,7 +187,7 @@ const m = (v: number | null) =>
             </div>
 
             <div
-                v-if="!equilibre || etats.non_classes.length"
+                v-if="!equilibre || etats.non_classes.length || fluxNonVentiles"
                 class="grid gap-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
             >
                 <p class="flex items-center gap-2 font-medium">
@@ -192,6 +197,10 @@ const m = (v: number | null) =>
                     Actif ({{ formatMontant(totalActif) }}) et passif ({{
                         formatMontant(totalPassif)
                     }}) ne sont pas égaux.
+                </p>
+                <p v-if="fluxNonVentiles">
+                    Flux de trésorerie non ventilés :
+                    {{ formatMontant(fluxNonVentiles) }}.
                 </p>
                 <p v-for="c in etats.non_classes" :key="c.numero">
                     Compte {{ c.numero }} {{ c.libelle }} non classé (solde
@@ -272,8 +281,8 @@ const m = (v: number | null) =>
                         : ''
                 }}. Le résultat en cours est porté en CJ tant que l'exercice
                 n'est pas clôturé. Table de passage à faire valider par un
-                expert-comptable. Le tableau des flux de trésorerie et les notes
-                annexes viendront ensuite.
+                expert-comptable. Flux de trésorerie par la méthode indirecte,
+                sur l'exercice jusqu'à la date d'arrêté.
             </p>
         </template>
     </div>

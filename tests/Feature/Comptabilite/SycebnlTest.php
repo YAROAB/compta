@@ -134,6 +134,15 @@ class SycebnlTest extends TestCase
         $this->assertEquals(3600000, $this->poste($e['passif'], 'CJ'));
         $this->assertEquals(8600000, $this->poste($e['passif'], 'DZ'));
         $this->assertSame([], $e['non_classes']);
+
+        $t = $e['tft'];
+        $this->assertEquals(5000000, $this->poste($t, 'ZA'));
+        $this->assertEquals(3700000, $this->poste($t, 'FA'));
+        $this->assertEquals(-200000, $this->poste($t, 'FD'));
+        $this->assertEquals(-1000000, $this->poste($t, 'FG'));
+        $this->assertEquals(0, $this->poste($t, 'FR'));
+        $this->assertEquals(2500000, $this->poste($t, 'ZG'));
+        $this->assertEquals(7500000, $this->poste($t, 'ZH'));
     }
 
     public function test_la_cloture_porte_le_resultat_en_128(): void

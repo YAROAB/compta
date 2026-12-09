@@ -131,4 +131,21 @@ class EtatsFinanciersTest extends TestCase
 
         $this->assertSame([], $orphelins);
     }
+
+    public function test_le_tableau_des_flux_de_tresorerie(): void
+    {
+        $t = $this->etats()['tft'];
+
+        $this->assertEquals(600000, $this->poste($t, 'ZA'));
+        // CAFG : résultat 10 000 + dotation 50 000.
+        $this->assertEquals(60000, $this->poste($t, 'FA'));
+        $this->assertEquals(-119000, $this->poste($t, 'FD'));
+        $this->assertEquals(59000, $this->poste($t, 'FE'));
+        $this->assertEquals(0, $this->poste($t, 'ZB'));
+        $this->assertEquals(0, $this->poste($t, 'FR'));
+        $this->assertEquals(0, $this->poste($t, 'ZG'));
+        $this->assertEquals(600000, $this->poste($t, 'ZH'));
+        $this->assertEquals(600000, $this->poste($t, 'ZZ'));
+        $this->assertEquals(5000, $this->poste($t, 'ZG', 'net_n1'));
+    }
 }

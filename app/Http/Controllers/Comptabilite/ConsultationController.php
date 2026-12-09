@@ -8,6 +8,7 @@ use App\Models\Exercice;
 use App\Models\Organisation;
 use App\Queries\Mouvements;
 use App\Queries\PeriodeConsultation;
+use App\Queries\RecettesDepenses;
 use App\Support\Montant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -37,6 +38,52 @@ class ConsultationController extends Controller
             ])->values(),
             'total' => $this->ligneBalance($this->total($soldes)),
         ]);
+    }
+
+    public function recettesDepenses(Request $request, RecettesDepenses $etat): Response
+    {
+        $organisation = $this->organisation($request);
+        $periode = PeriodeConsultation::depuis($request, $organisation);
+        $unites = fn (array $lignes) => array_map(fn (array $l) => array_map(fn ($v) => is_int($v) ? $v / 100 : $v, $l), $lignes);
+        $r = $periode ? $etat->handle($periode) : null;
+
+        return Inertia::render('consultation/RecettesDepenses', [
+            ...$this->contexte($organisation, $periode),
+            'etat' => $r ? [
+                'recettes' => $unites($r['recettes']),
+                'depenses' => $unites($r['depenses']),
+                'tresorerie' => $unites($r['tresorerie']),
+                'total_recettes' => $r['total_recettes'] / 100,
+                'total_depenses' => $r['total_depenses'] / 100,
+                'ouverture' => $r['ouverture'] / 100,
+                'cloture' => $r['cloture'] / 100,
+                'smt' => $r['smt'] ? ['ressources' => $r['smt']['ressources'] / 100, 'seuil' => $r['smt']['seuil'] / 100] : null,
+            ] : null,
+        ]);
+    }
+
+    public function exporterRecettesDepenses(Request $request, RecettesDepenses $etat): StreamedResponse
+    {
+        $organisation = $this->organisation($request);
+        $periode = PeriodeConsultation::depuis($request, $organisation);
+        abort_if($periode === null, 404);
+        $r = $etat->handle($periode);
+
+        return $this->csv("recettes-depenses-{$periode->du->toDateString()}-{$periode->au->toDateString()}.csv", function ($sortie) use ($r) {
+            fputcsv($sortie, ['Rubrique', 'Libellé', 'Recettes', 'Dépenses'], ';');
+            fputcsv($sortie, ['', 'Trésorerie au début de la période', $this->nombre($r['ouverture']), ''], ';');
+
+            foreach ($r['recettes'] as $l) {
+                fputcsv($sortie, [$l['rubrique'], $l['libelle'], $this->nombre($l['montant']), ''], ';');
+            }
+
+            foreach ($r['depenses'] as $l) {
+                fputcsv($sortie, [$l['rubrique'], $l['libelle'], '', $this->nombre($l['montant'])], ';');
+            }
+
+            fputcsv($sortie, ['TOTAL', '', $this->nombre($r['total_recettes']), $this->nombre($r['total_depenses'])], ';');
+            fputcsv($sortie, ['', 'Trésorerie à la fin de la période', $this->nombre($r['cloture']), ''], ';');
+        });
     }
 
     public function grandLivre(Request $request): Response
