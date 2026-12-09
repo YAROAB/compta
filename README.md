@@ -33,14 +33,14 @@ npm run types:check  # vérification TypeScript
 
 ## Organisation du code
 
-| Dossier | Contenu |
-| --- | --- |
-| `app/Enums` | Référentiel, système comptable, régime fiscal, rôles, statuts |
-| `app/Models` | Organisation, Exercice, Periode, User |
-| `app/Actions/Comptabilite` | Règles métier (création d'organisation, d'exercice et de ses périodes) |
-| `app/Http/Controllers/Comptabilite` | Écrans comptables |
-| `resources/js/pages` | Pages Vue (organisations, exercices, tableau de bord) |
-| `public/sw.js`, `public/manifest.webmanifest` | PWA : installation et page hors connexion |
+| Dossier                                       | Contenu                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| `app/Enums`                                   | Référentiel, système comptable, régime fiscal, rôles, statuts          |
+| `app/Models`                                  | Organisation, Exercice, Periode, User                                  |
+| `app/Actions/Comptabilite`                    | Règles métier (création d'organisation, d'exercice et de ses périodes) |
+| `app/Http/Controllers/Comptabilite`           | Écrans comptables                                                      |
+| `resources/js/pages`                          | Pages Vue (organisations, exercices, tableau de bord)                  |
+| `public/sw.js`, `public/manifest.webmanifest` | PWA : installation et page hors connexion                              |
 
 ## Feuille de route SYSCOHADA
 
