@@ -53,4 +53,12 @@ class Exercice extends Model
     {
         return $this->hasMany(Periode::class)->orderBy('numero');
     }
+
+    /**
+     * @return HasMany<NoteAnnexe, $this>
+     */
+    public function notesAnnexes(): HasMany
+    {
+        return $this->hasMany(NoteAnnexe::class);
+    }
 }
