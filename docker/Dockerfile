@@ -5,6 +5,7 @@ FROM php:8.3-cli-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip libpq-dev libicu-dev libzip-dev \
+        tesseract-ocr tesseract-ocr-fra poppler-utils \
     && docker-php-ext-install pdo_pgsql intl zip pcntl \
     && rm -rf /var/lib/apt/lists/*
 

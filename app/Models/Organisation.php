@@ -117,4 +117,12 @@ class Organisation extends Model
     {
         return $this->hasMany(Projet::class)->orderBy('code');
     }
+
+    /**
+     * @return HasMany<PieceJustificative, $this>
+     */
+    public function pieces(): HasMany
+    {
+        return $this->hasMany(PieceJustificative::class);
+    }
 }

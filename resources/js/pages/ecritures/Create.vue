@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import { FileSearch } from '@lucide/vue';
 import EcritureController from '@/actions/App/Http/Controllers/Comptabilite/EcritureController';
 import EcritureForm from '@/components/EcritureForm.vue';
 import Heading from '@/components/Heading.vue';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { index } from '@/routes/ecritures';
 import type {
     CompteCompact,
@@ -26,6 +28,13 @@ defineProps<{
     tiers: TiersSaisie[];
     taxes: TaxeSaisie[];
     projets: ProjetSaisie[];
+    piece?: {
+        id: number;
+        nom: string;
+        image: boolean;
+        url: string;
+        remarques: string[];
+    } | null;
 }>();
 </script>
 
@@ -38,6 +47,31 @@ defineProps<{
             description="Enregistrée au brouillard : vous pourrez la corriger avant de la valider."
         />
 
+        <Alert v-if="piece" class="mb-4">
+            <FileSearch />
+            <AlertTitle>Proposition à vérifier</AlertTitle>
+            <AlertDescription class="space-y-2">
+                <p>
+                    Lue depuis
+                    <a
+                        :href="piece.url"
+                        target="_blank"
+                        class="font-medium underline underline-offset-4"
+                        >{{ piece.nom }}</a
+                    >. Contrôlez chaque ligne avant d'enregistrer.
+                </p>
+                <ul v-if="piece.remarques.length" class="list-disc pl-5">
+                    <li v-for="r in piece.remarques" :key="r">{{ r }}</li>
+                </ul>
+                <img
+                    v-if="piece.image"
+                    :src="piece.url"
+                    :alt="piece.nom"
+                    class="max-h-64 rounded border object-contain"
+                />
+            </AlertDescription>
+        </Alert>
+
         <EcritureForm
             :key="`${valeurs.journal_id}-${valeurs.date}`"
             :action="EcritureController.store()"
@@ -47,6 +81,7 @@ defineProps<{
             :tiers="tiers"
             :taxes="taxes"
             :projets="projets"
+            :piece-id="piece?.id ?? null"
             creation
         />
     </div>

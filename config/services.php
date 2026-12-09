@@ -2,6 +2,13 @@
 
 return [
 
+    // Lecture locale des pièces justificatives (saisie intelligente).
+    'ocr' => [
+        'tesseract' => env('OCR_TESSERACT'),
+        'pdftoppm' => env('OCR_PDFTOPPM'),
+        'langues' => env('OCR_LANGUES', 'fra'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

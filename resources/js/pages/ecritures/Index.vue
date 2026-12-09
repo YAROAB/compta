@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ChevronRight, Plus, Search } from '@lucide/vue';
+import { ChevronRight, Plus, ScanText, Search } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import Heading from '@/components/Heading.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
@@ -12,6 +12,7 @@ import { useFiltres } from '@/composables/useFiltres';
 import { formatDate, formatMontant } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { create, index, show } from '@/routes/ecritures';
+import { create as createPiece } from '@/routes/pieces';
 import type { Option, Pagine } from '@/types';
 
 defineOptions({
@@ -67,19 +68,29 @@ function filtrer(champ: keyof Filtres, valeur: string | null) {
                 title="Écritures"
                 description="Saisie, brouillard et validation des pièces comptables."
             />
-            <Button v-if="peutSaisir" as-child size="sm" class="shrink-0">
-                <Link
-                    :href="
-                        create({
-                            query: filtres.journal
-                                ? { journal: filtres.journal }
-                                : {},
-                        })
-                    "
-                >
-                    <Plus />Saisir
-                </Link>
-            </Button>
+            <div
+                v-if="peutSaisir"
+                class="flex shrink-0 flex-col gap-2 sm:flex-row"
+            >
+                <Button as-child size="sm" variant="outline">
+                    <Link :href="createPiece()">
+                        <ScanText />Depuis une pièce
+                    </Link>
+                </Button>
+                <Button as-child size="sm">
+                    <Link
+                        :href="
+                            create({
+                                query: filtres.journal
+                                    ? { journal: filtres.journal }
+                                    : {},
+                            })
+                        "
+                    >
+                        <Plus />Saisir
+                    </Link>
+                </Button>
+            </div>
         </div>
 
         <button
