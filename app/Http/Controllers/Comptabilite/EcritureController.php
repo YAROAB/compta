@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Comptabilite;
 use App\Actions\Comptabilite\ContrePasserEcriture;
 use App\Actions\Comptabilite\EnregistrerEcriture;
 use App\Actions\Comptabilite\ProposerEcriture;
+use App\Actions\Comptabilite\Tracer;
 use App\Actions\Comptabilite\ValiderEcriture;
+use App\Enums\ActionAudit;
 use App\Enums\StatutPiece;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\EcritureRequest;
@@ -19,6 +21,7 @@ use App\Models\Organisation;
 use App\Models\Projet;
 use App\Models\Taxe;
 use App\Models\Tiers;
+use App\Models\TraceAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -28,6 +31,8 @@ use Inertia\Response;
 
 class EcritureController extends Controller
 {
+    public function __construct(private Tracer $tracer) {}
+
     public function index(Request $request): Response
     {
         $organisation = $this->organisation($request);
@@ -122,6 +127,9 @@ class EcritureController extends Controller
             $organisation->pieces()->whereKey((int) $request->validated('piece_id'))->update(['ecriture_id' => $ecriture->id]);
         }
 
+        $this->tracer->handle($organisation, $request->user(), ActionAudit::EcritureCreee,
+            "Saisie au brouillard : {$ecriture->libelle}", $ecriture, $this->instantane($ecriture));
+
         if ($request->input('apres') === 'nouvelle') {
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Écriture enregistrée au brouillard.']);
 
@@ -154,6 +162,8 @@ class EcritureController extends Controller
         ]);
 
         $peutSaisir = $request->user()->can('saisir', $organisation);
+        $peutValider = $request->user()->can('valider', $organisation);
+        $voitAudit = $request->user()->can('consulterAudit', $organisation);
 
         return Inertia::render('ecritures/Show', [
             'ecriture' => [
@@ -192,7 +202,17 @@ class EcritureController extends Controller
                 ]),
             ],
             'peutModifier' => $peutSaisir && ! $ecriture->estValidee(),
-            'peutContrePasser' => $peutSaisir && $ecriture->estValidee() && $ecriture->contrepassation === null,
+            'peutValider' => $peutValider && ! $ecriture->estValidee(),
+            'peutContrePasser' => $peutValider && $ecriture->estValidee() && $ecriture->contrepassation === null,
+            'historique' => $voitAudit ? TraceAudit::where('organisation_id', $organisation->id)
+                ->where('objet_type', 'ecriture')->where('objet_id', $ecriture->id)
+                ->orderBy('id')->get()
+                ->map(fn (TraceAudit $t) => [
+                    'id' => $t->id,
+                    'action' => $t->action->label(),
+                    'utilisateur' => $t->utilisateur,
+                    'le' => $t->created_at->toIso8601String(),
+                ]) : null,
         ]);
     }
 
@@ -234,7 +254,11 @@ class EcritureController extends Controller
         $organisation = $this->autoriser($request, $ecriture);
         abort_if($ecriture->estValidee(), 403, 'Une écriture validée ne se modifie pas.');
 
+        $avant = $this->instantane($ecriture);
         $enregistrer->handle($organisation, $request->user(), $this->entete($request), $request->lignes(), $ecriture);
+
+        $this->tracer->handle($organisation, $request->user(), ActionAudit::EcritureModifiee,
+            "Brouillard modifié : {$ecriture->libelle}", $ecriture, ['avant' => $avant, 'apres' => $this->instantane($ecriture->refresh())]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Écriture mise à jour.']);
 
@@ -243,10 +267,14 @@ class EcritureController extends Controller
 
     public function destroy(Request $request, Ecriture $ecriture): RedirectResponse
     {
-        $this->autoriser($request, $ecriture);
+        $organisation = $this->autoriser($request, $ecriture);
         abort_if($ecriture->estValidee(), 403, 'Une écriture validée ne se supprime pas : contre-passez-la.');
 
+        $instantane = $this->instantane($ecriture);
         $ecriture->delete();
+
+        $this->tracer->handle($organisation, $request->user(), ActionAudit::EcritureSupprimee,
+            "Brouillard supprimé : {$ecriture->libelle}", $ecriture, $instantane);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Brouillard supprimé.']);
 
@@ -255,9 +283,16 @@ class EcritureController extends Controller
 
     public function valider(Request $request, Ecriture $ecriture, ValiderEcriture $valider): RedirectResponse
     {
-        $this->autoriser($request, $ecriture);
+        $organisation = $this->autoriser($request, $ecriture, 'valider');
 
+        $dejaValidee = $ecriture->estValidee();
         $valider->handle($ecriture, $request->user());
+
+        if (! $dejaValidee) {
+            $this->tracer->handle($organisation, $request->user(), ActionAudit::EcritureValidee,
+                "Validée sous le n° {$ecriture->numeroComplet()} : {$ecriture->libelle}", $ecriture,
+                ['numero' => $ecriture->numeroComplet(), 'montant' => (string) $ecriture->montant]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Écriture validée sous le n° {$ecriture->numeroComplet()}."]);
 
@@ -266,10 +301,16 @@ class EcritureController extends Controller
 
     public function contrepasser(Request $request, Ecriture $ecriture, ContrePasserEcriture $contrePasser): RedirectResponse
     {
-        $this->autoriser($request, $ecriture);
+        $organisation = $this->autoriser($request, $ecriture, 'valider');
         $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
 
         $inverse = $contrePasser->handle($ecriture, $request->user(), Carbon::createFromFormat('Y-m-d', $request->string('date'))->startOfDay());
+
+        $this->tracer->handle($organisation, $request->user(), ActionAudit::EcritureContrePassee,
+            "Contre-passation de {$ecriture->numeroComplet()} au {$inverse->date->format('d/m/Y')}", $ecriture,
+            ['ecriture_inverse_id' => $inverse->id, 'date' => $inverse->date->toDateString()]);
+        $this->tracer->handle($organisation, $request->user(), ActionAudit::EcritureCreee,
+            "Saisie au brouillard : {$inverse->libelle}", $inverse, $this->instantane($inverse));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Contre-passation créée au brouillard : vérifiez-la puis validez-la.']);
 
@@ -362,16 +403,39 @@ class EcritureController extends Controller
         return $request->user()->currentOrganisation;
     }
 
+    /**
+     * Contenu de l'écriture conservé dans la piste d'audit.
+     *
+     * @return array<string, mixed>
+     */
+    private function instantane(Ecriture $ecriture): array
+    {
+        $ecriture->loadMissing('journal:id,code', 'lignes.compte:id,numero');
+
+        return [
+            'journal' => $ecriture->journal->code,
+            'date' => $ecriture->date->toDateString(),
+            'reference' => $ecriture->reference,
+            'libelle' => $ecriture->libelle,
+            'montant' => (string) $ecriture->montant,
+            'lignes' => $ecriture->lignes->map(fn (LigneEcriture $l) => [
+                'compte' => $l->compte->numero,
+                'debit' => (string) $l->debit,
+                'credit' => (string) $l->credit,
+            ])->all(),
+        ];
+    }
+
     private function verifierAppartenance(Organisation $organisation, Ecriture $ecriture): void
     {
         abort_unless($ecriture->organisation_id === $organisation->id, 404);
     }
 
-    private function autoriser(Request $request, Ecriture $ecriture): Organisation
+    private function autoriser(Request $request, Ecriture $ecriture, string $droit = 'saisir'): Organisation
     {
         $organisation = $this->organisation($request);
         $this->verifierAppartenance($organisation, $ecriture);
-        Gate::authorize('saisir', $organisation);
+        Gate::authorize($droit, $organisation);
 
         return $organisation;
     }

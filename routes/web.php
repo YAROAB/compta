@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Comptabilite\AuditController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
@@ -103,6 +104,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('rapprochement/propositions', [RapprochementController::class, 'accepter'])->name('rapprochement.accepter');
         Route::delete('rapprochement/releves/{releve}', [RapprochementController::class, 'supprimerReleve'])->name('rapprochement.releves.destroy');
         Route::delete('rapprochement/{rapprochement}', [RapprochementController::class, 'defaire'])->name('rapprochement.destroy');
+
+        Route::get('piste-audit', [AuditController::class, 'index'])->name('audit.index');
+        Route::get('piste-audit/export', [AuditController::class, 'exporter'])->name('audit.export');
 
         Route::post('ecritures/{ecriture}/contrepasser', [EcritureController::class, 'contrepasser'])->name('ecritures.contrepasser');
     });
