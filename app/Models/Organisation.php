@@ -79,6 +79,22 @@ class Organisation extends Model
     }
 
     /**
+     * @return HasMany<Journal, $this>
+     */
+    public function journaux(): HasMany
+    {
+        return $this->hasMany(Journal::class);
+    }
+
+    /**
+     * @return HasMany<Ecriture, $this>
+     */
+    public function ecritures(): HasMany
+    {
+        return $this->hasMany(Ecriture::class);
+    }
+
+    /**
      * @return HasMany<Exercice, $this>
      */
     public function exercices(): HasMany

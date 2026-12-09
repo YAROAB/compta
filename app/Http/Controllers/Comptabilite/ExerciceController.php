@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\CreerExercice;
+use App\Enums\StatutExercice;
+use App\Enums\StatutPeriode;
+use App\Enums\StatutPiece;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\ExerciceRequest;
 use App\Models\Exercice;
@@ -42,11 +45,22 @@ class ExerciceController extends Controller
 
     public function show(Request $request, Exercice $exercice): Response
     {
-        abort_unless($exercice->organisation_id === $this->organisation($request)->id, 404);
+        $organisation = $this->organisation($request);
+        abort_unless($exercice->organisation_id === $organisation->id, 404);
+
+        $brouillards = $organisation->ecritures()
+            ->where('exercice_id', $exercice->id)
+            ->where('statut', StatutPiece::Brouillard)
+            ->selectRaw('periode_id, count(*) as nombre')
+            ->groupBy('periode_id')
+            ->pluck('nombre', 'periode_id');
 
         return Inertia::render('exercices/Show', [
             'exercice' => $this->presenter($exercice),
+            'peutVerrouiller' => $exercice->statut === StatutExercice::Ouvert
+                && $request->user()->can('gererExercices', $organisation),
             'periodes' => $exercice->periodes->map(fn (Periode $p) => [
+                'nombre_brouillard' => (int) $brouillards->get($p->id, 0),
                 'id' => $p->id,
                 'numero' => $p->numero,
                 'date_debut' => $p->date_debut->toDateString(),
@@ -55,6 +69,39 @@ class ExerciceController extends Controller
                 'statut_label' => $p->statut->label(),
             ]),
         ]);
+    }
+
+    /**
+     * Verrouille un mois (plus aucune saisie) ou le rouvre.
+     */
+    public function basculerPeriode(Request $request, Periode $periode): RedirectResponse
+    {
+        $organisation = $this->organisation($request);
+        $exercice = $periode->exercice;
+        abort_unless($exercice->organisation_id === $organisation->id, 404);
+        Gate::authorize('gererExercices', $organisation);
+        abort_if($exercice->statut === StatutExercice::Cloture, 403, 'Exercice clôturé.');
+
+        if ($periode->statut === StatutPeriode::Verrouillee) {
+            $periode->update(['statut' => StatutPeriode::Ouverte]);
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Mois rouvert à la saisie.']);
+
+            return back();
+        }
+
+        $brouillard = $organisation->ecritures()
+            ->where('periode_id', $periode->id)
+            ->where('statut', StatutPiece::Brouillard)
+            ->count();
+
+        if ($brouillard > 0) {
+            return back()->withErrors(['periode' => "Validez ou supprimez d'abord les {$brouillard} écriture(s) au brouillard de ce mois."]);
+        }
+
+        $periode->update(['statut' => StatutPeriode::Verrouillee]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Mois verrouillé.']);
+
+        return back();
     }
 
     private function organisation(Request $request): Organisation

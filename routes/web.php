@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\DashboardController;
+use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
+use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\TiersController;
 use App\Http\Middleware\EnsureOrganisationSelected;
@@ -24,6 +26,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('exercices', [ExerciceController::class, 'index'])->name('exercices.index');
         Route::post('exercices', [ExerciceController::class, 'store'])->name('exercices.store');
         Route::get('exercices/{exercice}', [ExerciceController::class, 'show'])->name('exercices.show');
+        Route::post('periodes/{periode}/basculer', [ExerciceController::class, 'basculerPeriode'])->name('periodes.basculer');
 
         Route::get('comptes', [CompteController::class, 'index'])->name('comptes.index');
         Route::post('comptes', [CompteController::class, 'store'])->name('comptes.store');
@@ -35,6 +38,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('tiers', [TiersController::class, 'store'])->name('tiers.store');
         Route::get('tiers/{tiers}/edit', [TiersController::class, 'edit'])->name('tiers.edit');
         Route::put('tiers/{tiers}', [TiersController::class, 'update'])->name('tiers.update');
+
+        Route::get('journaux', [JournalController::class, 'index'])->name('journaux.index');
+        Route::post('journaux', [JournalController::class, 'store'])->name('journaux.store');
+        Route::put('journaux/{journal}', [JournalController::class, 'update'])->name('journaux.update');
+        Route::delete('journaux/{journal}', [JournalController::class, 'destroy'])->name('journaux.destroy');
+
+        Route::get('ecritures', [EcritureController::class, 'index'])->name('ecritures.index');
+        Route::get('ecritures/create', [EcritureController::class, 'create'])->name('ecritures.create');
+        Route::post('ecritures', [EcritureController::class, 'store'])->name('ecritures.store');
+        Route::get('ecritures/{ecriture}', [EcritureController::class, 'show'])->name('ecritures.show');
+        Route::get('ecritures/{ecriture}/edit', [EcritureController::class, 'edit'])->name('ecritures.edit');
+        Route::put('ecritures/{ecriture}', [EcritureController::class, 'update'])->name('ecritures.update');
+        Route::delete('ecritures/{ecriture}', [EcritureController::class, 'destroy'])->name('ecritures.destroy');
+        Route::post('ecritures/{ecriture}/valider', [EcritureController::class, 'valider'])->name('ecritures.valider');
+        Route::post('ecritures/{ecriture}/contrepasser', [EcritureController::class, 'contrepasser'])->name('ecritures.contrepasser');
     });
 });
 

@@ -1,0 +1,322 @@
+<script setup lang="ts">
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { CheckCircle2, Pencil, Trash2, Undo2 } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import EcritureController from '@/actions/App/Http/Controllers/Comptabilite/EcritureController';
+import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { aujourdhui, formatDate, formatMontant } from '@/lib/format';
+import { edit, index, show } from '@/routes/ecritures';
+
+defineOptions({
+    layout: {
+        breadcrumbs: [{ title: 'Écritures', href: index() }],
+    },
+});
+
+type Ligne = {
+    id: number;
+    compte: string;
+    compte_libelle: string;
+    tiers: string | null;
+    libelle: string | null;
+    debit: string;
+    credit: string;
+};
+
+type Lien = { id: number; numero: string | null };
+
+const props = defineProps<{
+    ecriture: {
+        id: number;
+        numero: string | null;
+        journal: string;
+        date: string;
+        reference: string | null;
+        libelle: string;
+        montant: string;
+        statut: 'brouillard' | 'validee';
+        statut_label: string;
+        auteur: string | null;
+        validateur: string | null;
+        validee_le: string | null;
+        contrepassation: Lien | null;
+        contrepassation_de: Lien | null;
+        lignes: Ligne[];
+    };
+    peutModifier: boolean;
+    peutContrePasser: boolean;
+}>();
+
+const page = usePage();
+const erreurs = computed(() => page.props.errors as Record<string, string>);
+
+const enCours = ref(false);
+const options = {
+    preserveScroll: true,
+    onStart: () => (enCours.value = true),
+    onFinish: () => (enCours.value = false),
+};
+
+const brouillard = computed(() => props.ecriture.statut === 'brouillard');
+
+function valider() {
+    router.post(EcritureController.valider(props.ecriture.id).url, {}, options);
+}
+
+const suppression = ref(false);
+
+function supprimer() {
+    router.delete(EcritureController.destroy(props.ecriture.id).url, options);
+}
+
+const contrePassation = ref(false);
+const dateContrePassation = ref(aujourdhui());
+
+function contrePasser() {
+    router.post(
+        EcritureController.contrepasser(props.ecriture.id).url,
+        { date: dateContrePassation.value },
+        { ...options, onSuccess: () => (contrePassation.value = false) },
+    );
+}
+
+const montant = (valeur: string) =>
+    Number(valeur) === 0 ? '' : formatMontant(valeur);
+
+const dateValidation = computed(() =>
+    props.ecriture.validee_le
+        ? new Intl.DateTimeFormat('fr-FR', {
+              dateStyle: 'short',
+              timeStyle: 'short',
+          }).format(new Date(props.ecriture.validee_le))
+        : null,
+);
+</script>
+
+<template>
+    <Head :title="ecriture.numero ?? 'Brouillard'" />
+
+    <div class="mx-auto grid w-full max-w-4xl gap-4 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <Heading
+                :title="ecriture.libelle"
+                :description="`${ecriture.journal} · ${formatDate(ecriture.date)}${ecriture.reference ? ` · Pièce ${ecriture.reference}` : ''}`"
+            />
+            <Badge
+                v-if="brouillard"
+                variant="outline"
+                class="border-amber-400 text-amber-700 dark:text-amber-300"
+            >
+                Brouillard
+            </Badge>
+            <Badge v-else variant="secondary">
+                <CheckCircle2 class="size-3" />{{ ecriture.numero }}
+            </Badge>
+        </div>
+
+        <p
+            v-if="ecriture.contrepassation_de"
+            class="rounded-xl border bg-muted/50 p-3 text-sm"
+        >
+            Contre-passation de l'écriture
+            <Link
+                :href="show(ecriture.contrepassation_de.id)"
+                class="font-medium underline"
+            >
+                {{ ecriture.contrepassation_de.numero }}
+            </Link>
+            .
+        </p>
+        <p
+            v-if="ecriture.contrepassation"
+            class="rounded-xl border bg-muted/50 p-3 text-sm"
+        >
+            Annulée par l'écriture
+            <Link
+                :href="show(ecriture.contrepassation.id)"
+                class="font-medium underline"
+            >
+                {{ ecriture.contrepassation.numero ?? 'au brouillard' }}
+            </Link>
+            .
+        </p>
+
+        <InputError :message="erreurs.ecriture" />
+
+        <!-- Mobile : une carte par ligne. -->
+        <ul class="divide-y rounded-xl border md:hidden">
+            <li v-for="l in ecriture.lignes" :key="l.id" class="grid gap-1 p-3">
+                <div class="flex items-baseline gap-2">
+                    <span class="font-mono text-sm font-medium">
+                        {{ l.compte }}
+                    </span>
+                    <span class="min-w-0 flex-1 truncate text-sm">
+                        {{ l.compte_libelle }}
+                    </span>
+                </div>
+                <p
+                    v-if="l.tiers || l.libelle"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ [l.tiers, l.libelle].filter(Boolean).join(' · ') }}
+                </p>
+                <p class="text-right tabular-nums">
+                    <span v-if="Number(l.debit)">
+                        <span class="text-xs text-muted-foreground">Débit</span>
+                        {{ formatMontant(l.debit) }}
+                    </span>
+                    <span v-else>
+                        <span class="text-xs text-muted-foreground">
+                            Crédit
+                        </span>
+                        {{ formatMontant(l.credit) }}
+                    </span>
+                </p>
+            </li>
+            <li class="flex justify-between p-3 font-medium">
+                <span>Total</span>
+                <span class="tabular-nums">
+                    {{ formatMontant(ecriture.montant) }}
+                </span>
+            </li>
+        </ul>
+
+        <!-- Bureau : tableau classique débit / crédit. -->
+        <table class="hidden w-full rounded-xl border text-sm md:table">
+            <thead class="bg-muted/50 text-left text-muted-foreground">
+                <tr>
+                    <th class="p-2 font-medium">Compte</th>
+                    <th class="p-2 font-medium">Tiers / libellé</th>
+                    <th class="p-2 text-right font-medium">Débit</th>
+                    <th class="p-2 text-right font-medium">Crédit</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y">
+                <tr v-for="l in ecriture.lignes" :key="l.id">
+                    <td class="p-2">
+                        <span class="font-mono">{{ l.compte }}</span>
+                        {{ l.compte_libelle }}
+                    </td>
+                    <td class="p-2 text-muted-foreground">
+                        {{ [l.tiers, l.libelle].filter(Boolean).join(' · ') }}
+                    </td>
+                    <td class="p-2 text-right tabular-nums">
+                        {{ montant(l.debit) }}
+                    </td>
+                    <td class="p-2 text-right tabular-nums">
+                        {{ montant(l.credit) }}
+                    </td>
+                </tr>
+            </tbody>
+            <tfoot class="border-t font-medium">
+                <tr>
+                    <td class="p-2" colspan="2">Total</td>
+                    <td class="p-2 text-right tabular-nums">
+                        {{ formatMontant(ecriture.montant) }}
+                    </td>
+                    <td class="p-2 text-right tabular-nums">
+                        {{ formatMontant(ecriture.montant) }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <p class="text-xs text-muted-foreground">
+            Saisie par {{ ecriture.auteur ?? '—' }}
+            <template v-if="ecriture.validateur">
+                · validée par {{ ecriture.validateur }} le {{ dateValidation }}
+            </template>
+        </p>
+
+        <div v-if="peutModifier" class="flex flex-wrap gap-2">
+            <Button :disabled="enCours" @click="valider">
+                <CheckCircle2 />Valider
+            </Button>
+            <Button as-child variant="outline">
+                <Link :href="edit(ecriture.id)"><Pencil />Modifier</Link>
+            </Button>
+            <Button
+                variant="ghost"
+                class="text-destructive"
+                @click="suppression = true"
+            >
+                <Trash2 />Supprimer
+            </Button>
+        </div>
+        <p v-if="peutModifier" class="text-xs text-muted-foreground">
+            Une fois validée, l'écriture est numérotée et ne peut plus être
+            modifiée : seule une contre-passation l'annule.
+        </p>
+
+        <div v-if="peutContrePasser">
+            <Button variant="outline" @click="contrePassation = true">
+                <Undo2 />Contre-passer
+            </Button>
+        </div>
+    </div>
+
+    <Dialog v-model:open="suppression">
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Supprimer ce brouillard ?</DialogTitle>
+                <DialogDescription>
+                    L'écriture n'a pas été validée : elle sera supprimée
+                    définitivement.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogFooter class="gap-2">
+                <Button variant="outline" @click="suppression = false">
+                    Annuler
+                </Button>
+                <Button
+                    variant="destructive"
+                    :disabled="enCours"
+                    @click="supprimer"
+                >
+                    Supprimer
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="contrePassation">
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Contre-passer {{ ecriture.numero }}</DialogTitle>
+                <DialogDescription>
+                    Une écriture inverse (débits et crédits permutés) est créée
+                    au brouillard dans le même journal. Vous la validerez
+                    ensuite.
+                </DialogDescription>
+            </DialogHeader>
+            <div class="grid gap-2">
+                <Label for="date-cp">Date de la contre-passation</Label>
+                <Input
+                    id="date-cp"
+                    v-model="dateContrePassation"
+                    type="date"
+                    :min="ecriture.date"
+                />
+                <InputError :message="erreurs.date" />
+            </div>
+            <DialogFooter>
+                <Button :disabled="enCours" @click="contrePasser">
+                    Créer la contre-passation
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+</template>

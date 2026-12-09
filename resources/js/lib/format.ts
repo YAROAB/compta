@@ -26,3 +26,14 @@ export function formatMontant(valeur: number | string, devise = 'XOF'): string {
         maximumFractionDigits: decimales,
     }).format(Number(valeur));
 }
+
+/** Date du jour au format aaaa-mm-jj, dans le fuseau de l'appareil. */
+export function aujourdhui(): string {
+    const d = new Date();
+
+    return [
+        d.getFullYear(),
+        String(d.getMonth() + 1).padStart(2, '0'),
+        String(d.getDate()).padStart(2, '0'),
+    ].join('-');
+}

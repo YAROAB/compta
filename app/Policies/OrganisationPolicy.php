@@ -33,4 +33,12 @@ class OrganisationPolicy
     {
         return in_array($user->roleIn($organisation), [RoleOrganisation::Admin, RoleOrganisation::Comptable], true);
     }
+
+    /**
+     * Saisir, valider et contre-passer les écritures.
+     */
+    public function saisir(User $user, Organisation $organisation): bool
+    {
+        return in_array($user->roleIn($organisation), [RoleOrganisation::Admin, RoleOrganisation::Comptable], true);
+    }
 }

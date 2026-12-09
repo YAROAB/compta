@@ -9,10 +9,14 @@ use Illuminate\Support\Facades\DB;
 
 class CreerOrganisation
 {
-    public function __construct(private ChargerPlanComptable $chargerPlan) {}
+    public function __construct(
+        private ChargerPlanComptable $chargerPlan,
+        private CreerJournauxParDefaut $creerJournaux,
+    ) {}
 
     /**
-     * Crée l'organisation, charge son plan de comptes de référence,
+     * Crée l'organisation, charge son plan de comptes de référence et
+     * ses journaux usuels,
      * en fait l'utilisateur administrateur et la sélectionne.
      *
      * @param  array<string, mixed>  $donnees
@@ -22,6 +26,7 @@ class CreerOrganisation
         return DB::transaction(function () use ($user, $donnees) {
             $organisation = Organisation::create($donnees);
             $this->chargerPlan->handle($organisation);
+            $this->creerJournaux->handle($organisation);
             $organisation->users()->attach($user->id, ['role' => RoleOrganisation::Admin->value]);
             $user->switchOrganisation($organisation);
 

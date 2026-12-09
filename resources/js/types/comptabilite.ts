@@ -55,3 +55,46 @@ export type Periode = {
     statut: 'ouverte' | 'verrouillee';
     statut_label: string;
 };
+
+export type Pagine<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
+/** Compte imputable transmis sous forme compacte : [id, numéro, libellé]. */
+export type CompteCompact = [number, string, string];
+
+export type JournalSaisie = {
+    id: number;
+    code: string;
+    libelle: string;
+    type: string;
+    compte_id: number | null;
+};
+
+export type TiersSaisie = {
+    id: number;
+    code: string;
+    nom: string;
+    compte_id: number;
+};
+
+export type LigneSaisie = {
+    compte_id: number | null;
+    tiers_id: number | null;
+    libelle: string;
+    debit: string;
+    credit: string;
+};
+
+export type EcritureSaisie = {
+    journal_id: number | null;
+    date: string;
+    reference: string;
+    libelle: string;
+    lignes: LigneSaisie[];
+};
