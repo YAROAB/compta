@@ -18,17 +18,25 @@ class ExtracteurTexte
 
     public function extraire(string $chemin, string $mime): string
     {
-        if ($mime === 'application/pdf') {
-            $texte = $this->textePdf($chemin);
+        $texte = match (true) {
+            $mime === 'application/pdf' => $this->pdf($chemin),
+            str_starts_with($mime, 'image/') => $this->ocr($chemin),
+            default => throw new PieceIlisible('Format non pris en charge : déposez un PDF ou une photo (JPEG, PNG, WebP).'),
+        };
 
-            return mb_strlen(trim($texte)) >= self::TEXTE_MINIMAL ? $texte : $this->ocrPdf($chemin);
+        // Une page blanche ou une photo floue passe l'OCR sans erreur mais ne donne rien.
+        if (trim($texte) === '') {
+            throw new PieceIlisible('Aucun texte lisible dans cette pièce : vérifiez qu\'elle n\'est pas vide ou floue.');
         }
 
-        if (str_starts_with($mime, 'image/')) {
-            return $this->ocr($chemin);
-        }
+        return $texte;
+    }
 
-        throw new PieceIlisible('Format non pris en charge : déposez un PDF ou une photo (JPEG, PNG, WebP).');
+    private function pdf(string $chemin): string
+    {
+        $texte = $this->textePdf($chemin);
+
+        return mb_strlen(trim($texte)) >= self::TEXTE_MINIMAL ? $texte : $this->ocrPdf($chemin);
     }
 
     public function ocrDisponible(): bool
