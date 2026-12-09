@@ -73,6 +73,7 @@ class ImporterReleve
                     'libelle' => $ligne->libelle,
                     'reference' => $ligne->reference,
                     'montant' => $this->decimal($ligne->montant),
+                    'frais' => $ligne->frais,
                     'empreinte' => $empreintes[$i],
                     'created_at' => now(),
                     'updated_at' => now(),

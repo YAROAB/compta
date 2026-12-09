@@ -9,6 +9,7 @@ use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\ImportController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
+use App\Http\Controllers\Comptabilite\MobileMoneyController;
 use App\Http\Controllers\Comptabilite\ModeleEcritureController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\PieceController;
@@ -106,6 +107,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
+
+        Route::get('releves/mobile-money', [MobileMoneyController::class, 'index'])->name('releves.mobile-money');
+        Route::post('releves/mobile-money', [MobileMoneyController::class, 'store'])->name('releves.mobile-money.store');
+        Route::post('releves/mobile-money/comptabiliser', [MobileMoneyController::class, 'comptabiliser'])->name('releves.mobile-money.comptabiliser');
 
         Route::get('imports', [ImportController::class, 'index'])->name('imports.index');
         Route::post('imports', [ImportController::class, 'store'])->name('imports.store');
