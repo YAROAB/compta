@@ -55,12 +55,12 @@ class RecettesDepensesTest extends TestCase
 
     public function test_les_recettes_et_depenses_expliquent_la_variation_de_tresorerie(): void
     {
-        $this->ecriture('AN', '2026-01-01', [['5711', 200000, 0], ['1011', 0, 200000]]);
+        $this->ecriture('AN', '2026-01-01', [['571', 200000, 0], ['1011', 0, 200000]]);
         $this->ecriture('BQ', '2026-02-01', [['5211', 1500000, 0], ['7041', 0, 1500000]]);
         $this->ecriture('BQ', '2026-02-10', [['5211', 2000000, 0], ['1411', 0, 2000000]]);
-        $this->ecriture('CA', '2026-03-01', [['6041', 300000, 0], ['5711', 0, 300000]]);
+        $this->ecriture('CA', '2026-03-01', [['6041', 300000, 0], ['571', 0, 300000]]);
         // Virement interne : ni recette ni dépense.
-        $this->ecriture('BQ', '2026-03-05', [['5711', 500000, 0], ['5211', 0, 500000]]);
+        $this->ecriture('BQ', '2026-03-05', [['571', 500000, 0], ['5211', 0, 500000]]);
         // Achat à crédit, non payé : hors trésorerie.
         $this->ecriture('AC', '2026-04-01', [['6051', 80000, 0], ['4011', 0, 80000]]);
 

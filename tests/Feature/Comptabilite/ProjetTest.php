@@ -92,10 +92,10 @@ class ProjetTest extends TestCase
     private function activite(): void
     {
         // Versement du bailleur, mission de formation, achat d'équipement, amortissement.
-        $this->saisir('2026-02-01', [['5211', 1000000, 0], ['712', 0, 1000000, 'p']]);
+        $this->saisir('2026-02-01', [['5211', 1000000, 0], ['713', 0, 1000000, 'p']]);
         $this->saisir('2026-03-01', [['6384', 300000, 0, 'p', 'L1'], ['5211', 0, 300000]]);
-        $this->saisir('2026-04-01', [['244', 200000, 0, 'p', 'L2'], ['5211', 0, 200000]]);
-        $this->saisir('2026-12-31', [['6813', 40000, 0, 'p', 'L2'], ['284', 0, 40000]]);
+        $this->saisir('2026-04-01', [['2441', 200000, 0, 'p', 'L2'], ['5211', 0, 200000]]);
+        $this->saisir('2026-12-31', [['6813', 40000, 0, 'p', 'L2'], ['2844', 0, 40000]]);
     }
 
     private function show(array $query = []): array
@@ -137,7 +137,7 @@ class ProjetTest extends TestCase
         $this->assertEquals(500000, $p['execution']['total']['cumul']);
 
         $re = $p['ressourcesEmplois'];
-        $this->assertSame('712', $re['ressources'][0]['numero']);
+        $this->assertSame('713', $re['ressources'][0]['numero']);
         $this->assertEquals(1000000, $re['total_ressources']['cumul']);
         $this->assertEquals(500000, $re['total_emplois']['cumul']);
         $this->assertEquals(500000, $re['solde']['cumul']);
@@ -224,7 +224,7 @@ class ProjetTest extends TestCase
         $this->actingAs($this->user)->put(route('projets.update', $this->projet), [
             'code' => 'EAU-26', 'intitule' => 'Accès à l\'eau potable à Tillabéri',
             'date_debut' => '2026-01-01', 'date_fin' => '2027-12-31',
-            'compte_tresorerie_id' => $this->compte('5212'),
+            'compte_tresorerie_id' => $this->compte('5215'),
         ])->assertSessionHasNoErrors();
 
         // Un compte hors trésorerie est refusé.
@@ -233,13 +233,13 @@ class ProjetTest extends TestCase
             'compte_tresorerie_id' => $this->compte('6041'),
         ])->assertSessionHasErrors('compte_tresorerie_id');
 
-        $this->saisir('2026-02-01', [['5212', 1000000, 0], ['711', 0, 1000000, 'p']]);
-        $this->saisir('2026-03-01', [['6041', 300000, 0, 'p', 'L1'], ['5212', 0, 300000]]);
+        $this->saisir('2026-02-01', [['5215', 1000000, 0], ['711', 0, 1000000, 'p']]);
+        $this->saisir('2026-03-01', [['6041', 300000, 0, 'p', 'L1'], ['5215', 0, 300000]]);
         // Facture non payée : emploi du projet, sans effet sur la banque.
         $this->saisir('2026-03-15', [['6041', 100000, 0, 'p', 'L1'], ['4011', 0, 100000]]);
 
         $r = $this->show(['au' => '2026-12-31', 'releve' => '690000'])['reconciliation'];
-        $this->assertSame('5212 Banque B', $r['compte']);
+        $this->assertSame('5215 Banques en devises', $r['compte']);
         $this->assertEquals(0, $r['ouverture']);
         $this->assertEquals(1000000, $r['encaissements']);
         $this->assertEquals(300000, $r['decaissements']);
