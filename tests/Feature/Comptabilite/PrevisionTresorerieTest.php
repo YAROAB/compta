@@ -8,12 +8,11 @@ use App\Actions\Comptabilite\CreerJournauxParDefaut;
 use App\Actions\Comptabilite\EnregistrerEcriture;
 use App\Actions\Comptabilite\Lettrer;
 use App\Actions\Comptabilite\ValiderEcriture;
-use App\Enums\FrequenceRecurrence;
 use App\Enums\Referentiel;
 use App\Enums\RoleOrganisation;
 use App\Models\Ecriture;
 use App\Models\Exercice;
-use App\Models\OperationRecurrente;
+use App\Models\ModeleEcriture;
 use App\Models\Organisation;
 use App\Models\Tiers;
 use App\Models\User;
@@ -74,18 +73,13 @@ class PrevisionTresorerieTest extends TestCase
         $this->ecriture('VE', '2026-03-12', 'Brouillard', [['client', 999000, 0, $client], ['produit', 0, 999000]], valider: false);
         $this->ecriture('BQ', '2026-03-20', 'Plus tard', [['5211', 7000, 0], ['produit', 0, 7000]]);
 
-        OperationRecurrente::create([
-            'organisation_id' => $this->organisation->id, 'libelle' => 'Loyer', 'sens' => 'decaissement',
-            'montant' => '80000.00', 'frequence' => 'mensuelle', 'date_debut' => '2026-01-05',
-        ]);
-        OperationRecurrente::create([
-            'organisation_id' => $this->organisation->id, 'libelle' => 'Subvention', 'sens' => 'encaissement',
-            'montant' => '250000.00', 'frequence' => 'trimestrielle', 'date_debut' => '2026-01-31',
-        ]);
-        OperationRecurrente::create([
-            'organisation_id' => $this->organisation->id, 'libelle' => 'Abonnement arrêté', 'sens' => 'decaissement',
-            'montant' => '1000.00', 'frequence' => 'mensuelle', 'date_debut' => '2026-01-01', 'actif' => false,
-        ]);
+        // Abonnements pas encore générés : prélèvement du loyer, subvention
+        // trimestrielle, facture d'eau à régler, un arrêté, un non planifié.
+        $this->abonnement('Loyer', 'mensuelle', '2026-04-05', [['6222', 80000, 0], ['5211', 0, 80000]]);
+        $this->abonnement('Subvention', 'trimestrielle', '2026-04-30', [['5211', 250000, 0], ['produit', 0, 250000]]);
+        $this->abonnement('Eau', 'mensuelle', '2026-03-20', [['6051', 20000, 0], ['4011', 0, 20000]], 'AC');
+        $this->abonnement('Arrêté', 'mensuelle', '2026-04-01', [['6222', 1000, 0], ['5211', 0, 1000]], actif: false);
+        $this->abonnement('Modèle simple', null, null, [['6222', 1000, 0], ['5211', 0, 1000]]);
     }
 
     protected function tearDown(): void
@@ -121,6 +115,35 @@ class PrevisionTresorerieTest extends TestCase
     }
 
     /**
+     * @param  list<array{0: string, 1: int, 2: int}>  $lignes
+     */
+    private function abonnement(string $nom, ?string $periodicite, ?string $echeance, array $lignes, string $journal = 'BQ', bool $actif = true): ModeleEcriture
+    {
+        $modele = (new ModeleEcriture)->forceFill([
+            'organisation_id' => $this->organisation->id,
+            'journal_id' => $this->organisation->journaux()->where('code', $journal)->value('id'),
+            'nom' => $nom,
+            'libelle' => $nom,
+            'periodicite' => $periodicite,
+            'jour' => $echeance ? (int) substr($echeance, 8, 2) : null,
+            'prochaine_echeance' => $echeance,
+            'actif' => $actif,
+        ]);
+        $modele->save();
+
+        foreach ($lignes as $i => $l) {
+            $modele->lignes()->create([
+                'ordre' => $i + 1,
+                'compte_id' => $this->compte($l[0]),
+                'debit' => $l[1],
+                'credit' => $l[2],
+            ]);
+        }
+
+        return $modele;
+    }
+
+    /**
      * @return array<string, array{Referentiel}>
      */
     public static function referentiels(): array
@@ -141,8 +164,8 @@ class PrevisionTresorerieTest extends TestCase
 
         $this->assertSame([
             ['mois' => '2026-03-01', 'encaissements' => 20000000, 'decaissements' => 10000000, 'solde_fin' => 135000000],
-            ['mois' => '2026-04-01', 'encaissements' => 25000000, 'decaissements' => 8000000, 'solde_fin' => 152000000],
-            ['mois' => '2026-05-01', 'encaissements' => 0, 'decaissements' => 8000000, 'solde_fin' => 144000000],
+            ['mois' => '2026-04-01', 'encaissements' => 25000000, 'decaissements' => 10000000, 'solde_fin' => 150000000],
+            ['mois' => '2026-05-01', 'encaissements' => 0, 'decaissements' => 10000000, 'solde_fin' => 140000000],
         ], $p['mois']);
 
         $flux = collect($p['flux']);
@@ -157,18 +180,11 @@ class PrevisionTresorerieTest extends TestCase
         $this->assertTrue($eau['en_retard']);
         $this->assertCount(1, $flux->where('origine', 'fournisseur'));
 
-        $this->assertSame(['2026-04-05', '2026-04-30', '2026-05-05'], $flux->where('origine', 'recurrente')->pluck('date')->values()->all());
-    }
-
-    public function test_echeances_d_une_operation_recurrente(): void
-    {
-        $operation = new OperationRecurrente([
-            'frequence' => FrequenceRecurrence::Mensuelle, 'date_debut' => '2026-01-31', 'date_fin' => '2026-04-30',
-        ]);
-
-        $dates = array_map(fn ($d) => $d->toDateString(), $operation->echeances(CarbonImmutable::parse('2026-02-01'), CarbonImmutable::parse('2026-12-31')));
-
-        $this->assertSame(['2026-02-28', '2026-03-31', '2026-04-30'], $dates);
+        // La facture d'eau du 20 est réglée 30 jours plus tard.
+        $this->assertSame(
+            [['2026-04-05', 'Loyer', -8000000], ['2026-04-19', 'Eau', -2000000], ['2026-04-30', 'Subvention', 25000000], ['2026-05-05', 'Loyer', -8000000], ['2026-05-20', 'Eau', -2000000]],
+            $flux->where('origine', 'abonnement')->map(fn ($f) => [$f['date'], $f['libelle'], $f['montant']])->values()->all(),
+        );
     }
 
     public function test_la_page_de_prevision(): void
@@ -182,60 +198,26 @@ class PrevisionTresorerieTest extends TestCase
                 ->where('prevision.solde_initial', 1250000)
                 ->has('prevision.mois', 12)
                 ->where('prevision.mois.0.solde_fin', 1350000)
-                ->has('operations', 3)
-                ->where('peutModifier', true));
+                ->has('abonnements', 4)
+                ->where('abonnements.0.nom', 'Eau'));
 
         // Horizon inconnu : 6 mois par défaut.
         $this->actingAs($this->user)->get(route('tresorerie.index', ['horizon' => 50]))
             ->assertInertia(fn (Assert $page) => $page->where('horizon', 6)->has('prevision.mois', 6));
     }
 
-    public function test_gerer_les_operations_recurrentes(): void
+    public function test_cloisonnement(): void
     {
         $this->preparer();
-
-        $this->actingAs($this->user)->post(route('operations-recurrentes.store'), [
-            'libelle' => 'Salaires', 'sens' => 'decaissement', 'montant' => '1 200 000',
-            'frequence' => 'mensuelle', 'date_debut' => '2026-03-28',
-        ])->assertSessionHasNoErrors();
-
-        $salaires = OperationRecurrente::where('libelle', 'Salaires')->sole();
-        $this->assertSame('1200000.00', $salaires->montant);
-        $this->assertTrue($salaires->actif);
-
-        $this->actingAs($this->user)->put(route('operations-recurrentes.update', $salaires), [
-            'libelle' => 'Salaires', 'sens' => 'decaissement', 'montant' => '1 300 000',
-            'frequence' => 'mensuelle', 'date_debut' => '2026-03-28', 'date_fin' => '2026-12-28', 'actif' => false,
-        ])->assertSessionHasNoErrors();
-        $this->assertSame('1300000.00', $salaires->fresh()->montant);
-        $this->assertFalse($salaires->fresh()->actif);
-
-        $this->actingAs($this->user)->post(route('operations-recurrentes.store'), [
-            'libelle' => '', 'sens' => 'autre', 'montant' => '0', 'frequence' => 'hebdo',
-            'date_debut' => '2026-03-28', 'date_fin' => '2026-01-01',
-        ])->assertSessionHasErrors(['libelle', 'sens', 'montant', 'frequence', 'date_fin']);
-
-        $this->actingAs($this->user)->delete(route('operations-recurrentes.destroy', $salaires))->assertRedirect();
-        $this->assertNull($salaires->fresh());
-    }
-
-    public function test_droits_et_cloisonnement(): void
-    {
-        $this->preparer();
-        $loyer = OperationRecurrente::where('libelle', 'Loyer')->sole();
 
         $lecteur = User::factory()->create();
         $this->organisation->users()->attach($lecteur->id, ['role' => RoleOrganisation::Lecteur->value]);
         $lecteur->switchOrganisation($this->organisation);
         $this->actingAs($lecteur)->get(route('tresorerie.index'))->assertOk();
-        $this->actingAs($lecteur)->delete(route('operations-recurrentes.destroy', $loyer))->assertForbidden();
 
         $intrus = User::factory()->create();
         Organisation::factory()->avecMembre($intrus)->create();
-        $this->actingAs($intrus)->delete(route('operations-recurrentes.destroy', $loyer))->assertNotFound();
         $this->actingAs($intrus)->get(route('tresorerie.index'))
-            ->assertInertia(fn (Assert $page) => $page->has('operations', 0));
-
-        $this->assertNotNull($loyer->fresh());
+            ->assertInertia(fn (Assert $page) => $page->where('prevision', null)->has('abonnements', 0));
     }
 }

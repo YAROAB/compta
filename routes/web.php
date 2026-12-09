@@ -134,9 +134,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('budget/{exercice}/reprendre', [BudgetController::class, 'reprendre'])->name('budget.reprendre');
 
         Route::get('tresorerie', [TresorerieController::class, 'index'])->name('tresorerie.index');
-        Route::post('operations-recurrentes', [TresorerieController::class, 'store'])->name('operations-recurrentes.store');
-        Route::put('operations-recurrentes/{operation}', [TresorerieController::class, 'update'])->name('operations-recurrentes.update');
-        Route::delete('operations-recurrentes/{operation}', [TresorerieController::class, 'destroy'])->name('operations-recurrentes.destroy');
 
         Route::post('ecritures/{ecriture}/contrepasser', [EcritureController::class, 'contrepasser'])->name('ecritures.contrepasser');
     });

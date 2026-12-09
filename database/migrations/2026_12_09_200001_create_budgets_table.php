@@ -6,9 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Budget de l'exercice par compte de charge ou de produit et par mois, et
- * opérations récurrentes (loyer, salaires, abonnements…) reprises dans la
- * prévision de trésorerie.
+ * Budget de l'exercice par compte de charge ou de produit et par mois.
  */
 return new class extends Migration
 {
@@ -28,31 +26,13 @@ return new class extends Migration
             $table->index(['exercice_id', 'compte_id']);
         });
 
-        Schema::create('operations_recurrentes', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('organisation_id')->constrained()->cascadeOnDelete();
-            $table->string('libelle', 150);
-            $table->string('sens', 20);
-            $table->decimal('montant', 18, 2);
-            $table->string('frequence', 20);
-            // Première échéance ; les suivantes tombent le même jour du mois.
-            $table->date('date_debut');
-            $table->date('date_fin')->nullable();
-            $table->boolean('actif')->default(true);
-            $table->timestamps();
-
-            $table->index('organisation_id');
-        });
-
         if (DB::getDriverName() === 'pgsql') {
             DB::statement('ALTER TABLE budgets ADD CONSTRAINT budgets_montant_check CHECK (montant > 0)');
-            DB::statement('ALTER TABLE operations_recurrentes ADD CONSTRAINT operations_recurrentes_montant_check CHECK (montant > 0)');
         }
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('operations_recurrentes');
         Schema::dropIfExists('budgets');
     }
 };

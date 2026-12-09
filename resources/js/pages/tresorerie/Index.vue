@@ -1,14 +1,9 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { Pencil, Plus, Trash2 } from '@lucide/vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { Repeat } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import TresorerieController from '@/actions/App/Http/Controllers/Comptabilite/TresorerieController';
 import Heading from '@/components/Heading.vue';
-import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useFiltres } from '@/composables/useFiltres';
 import {
     aujourdhui,
@@ -18,6 +13,7 @@ import {
 } from '@/lib/format';
 import { versSaisie } from '@/lib/montant';
 import { cn } from '@/lib/utils';
+import { index as modeles } from '@/routes/modeles-ecriture';
 import { index } from '@/routes/tresorerie';
 import type { Option } from '@/types';
 
@@ -30,20 +26,16 @@ defineOptions({
 type Flux = {
     date: string;
     libelle: string;
-    origine: 'client' | 'fournisseur' | 'recurrente';
+    origine: 'client' | 'fournisseur' | 'abonnement';
     montant: number;
     en_retard: boolean;
 };
 
-type Operation = {
+type Abonnement = {
     id: number;
-    libelle: string;
-    sens: 'encaissement' | 'decaissement';
-    montant: number;
-    frequence: string;
-    frequence_label: string;
-    date_debut: string;
-    date_fin: string | null;
+    nom: string;
+    periodicite: string;
+    prochaine_echeance: string;
     actif: boolean;
 };
 
@@ -64,11 +56,8 @@ const props = defineProps<{
         }[];
         flux: Flux[];
     } | null;
-    operations: Operation[];
-    sens: Option[];
-    frequences: Option[];
+    abonnements: Abonnement[];
     delais: { clients: number; fournisseurs: number };
-    peutModifier: boolean;
 }>();
 
 const { appliquer } = useFiltres(index().url);
@@ -91,7 +80,7 @@ const mois = (iso: string) => moisCourt.format(new Date(`${iso}T00:00:00Z`));
 const origines: Record<Flux['origine'], string> = {
     client: 'Client',
     fournisseur: 'Fournisseur',
-    recurrente: 'Récurrente',
+    abonnement: 'Abonnement',
 };
 
 const minimum = computed(() =>
@@ -118,67 +107,6 @@ const fluxAffiches = computed(() =>
         return date.slice(0, 7) === moisSelectionne.value.slice(0, 7);
     }),
 );
-
-// Opérations récurrentes.
-const vide = () => ({
-    libelle: '',
-    sens: 'decaissement',
-    montant: '',
-    frequence: 'mensuelle',
-    date_debut: aujourdhui(),
-    date_fin: '',
-    actif: true,
-});
-const formulaire = useForm(vide());
-const enEdition = ref<number | null>(null);
-const formulaireOuvert = ref(false);
-
-function nouvelle() {
-    enEdition.value = null;
-    formulaire.defaults(vide());
-    formulaire.reset();
-    formulaire.clearErrors();
-    formulaireOuvert.value = true;
-}
-
-function modifier(o: Operation) {
-    enEdition.value = o.id;
-    formulaire.defaults({
-        libelle: o.libelle,
-        sens: o.sens,
-        montant: versSaisie(Math.round(o.montant * 100)),
-        frequence: o.frequence,
-        date_debut: o.date_debut,
-        date_fin: o.date_fin ?? '',
-        actif: o.actif,
-    });
-    formulaire.reset();
-    formulaire.clearErrors();
-    formulaireOuvert.value = true;
-}
-
-function enregistrer() {
-    const options = {
-        preserveScroll: true,
-        onSuccess: () => (formulaireOuvert.value = false),
-    };
-    const requete = formulaire.transform((d) => ({
-        ...d,
-        date_fin: d.date_fin || null,
-    }));
-
-    if (enEdition.value === null) {
-        requete.post(TresorerieController.store().url, options);
-    } else {
-        requete.put(TresorerieController.update(enEdition.value).url, options);
-    }
-}
-
-function supprimer(o: Operation) {
-    router.delete(TresorerieController.destroy(o.id).url, {
-        preserveScroll: true,
-    });
-}
 </script>
 
 <template>
@@ -365,159 +293,35 @@ function supprimer(o: Operation) {
 
         <section class="grid gap-2 rounded-xl border p-3">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="font-medium">Opérations récurrentes</h2>
-                <Button
-                    v-if="peutModifier"
-                    size="sm"
-                    variant="outline"
-                    @click="nouvelle"
+                <h2 class="font-medium">Abonnements</h2>
+                <Link
+                    :href="modeles()"
+                    class="flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
                 >
-                    <Plus class="size-4" />Ajouter
-                </Button>
+                    <Repeat class="size-4" />Gérer
+                </Link>
             </div>
-            <p v-if="!operations.length" class="text-sm text-muted-foreground">
-                Loyer, salaires, abonnements, subventions : ajoutez ce qui
-                revient à date fixe.
+            <p v-if="!abonnements.length" class="text-sm text-muted-foreground">
+                Loyer, salaires, abonnements : planifiez un modèle d'écriture
+                pour qu'il compte dans la prévision.
             </p>
             <div
-                v-for="o in operations"
-                :key="o.id"
+                v-for="a in abonnements"
+                :key="a.id"
                 :class="
                     cn(
-                        'flex items-center gap-2 border-b border-border/50 py-1.5 text-sm last:border-0',
-                        !o.actif && 'opacity-60',
+                        'border-b border-border/50 py-1.5 text-sm last:border-0',
+                        !a.actif && 'opacity-60',
                     )
                 "
             >
-                <span class="min-w-0 flex-1">
-                    <span class="block truncate">{{ o.libelle }}</span>
-                    <span class="text-xs text-muted-foreground">
-                        {{ o.frequence_label }} · dès le
-                        {{ formatDate(o.date_debut) }}
-                        <template v-if="o.date_fin">
-                            jusqu'au {{ formatDate(o.date_fin) }}</template
-                        >
-                        <template v-if="!o.actif"> · suspendue</template>
-                    </span>
+                <span class="block truncate">{{ a.nom }}</span>
+                <span class="text-xs text-muted-foreground">
+                    {{ a.periodicite }} · prochaine échéance le
+                    {{ formatDate(a.prochaine_echeance) }}
+                    <template v-if="!a.actif"> · arrêté</template>
                 </span>
-                <span
-                    :class="
-                        cn(
-                            'tabular-nums',
-                            o.sens === 'decaissement'
-                                ? 'text-destructive'
-                                : 'text-emerald-700 dark:text-emerald-400',
-                        )
-                    "
-                    >{{ o.sens === 'decaissement' ? '-' : '+'
-                    }}{{ formatMontant(o.montant) }}</span
-                >
-                <template v-if="peutModifier">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="size-7"
-                        :aria-label="`Modifier ${o.libelle}`"
-                        @click="modifier(o)"
-                    >
-                        <Pencil class="size-4" />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="size-7"
-                        :aria-label="`Supprimer ${o.libelle}`"
-                        @click="supprimer(o)"
-                    >
-                        <Trash2 class="size-4" />
-                    </Button>
-                </template>
             </div>
-
-            <form
-                v-if="formulaireOuvert"
-                class="grid gap-3 rounded-lg bg-muted/40 p-3"
-                @submit.prevent="enregistrer"
-            >
-                <div class="grid gap-1">
-                    <Label for="libelle">Libellé</Label>
-                    <Input
-                        id="libelle"
-                        v-model="formulaire.libelle"
-                        placeholder="Loyer du bureau"
-                    />
-                    <InputError :message="formulaire.errors.libelle" />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="grid gap-1">
-                        <Label for="sens">Sens</Label>
-                        <NativeSelect
-                            id="sens"
-                            v-model="formulaire.sens"
-                            :options="sens"
-                        />
-                        <InputError :message="formulaire.errors.sens" />
-                    </div>
-                    <div class="grid gap-1">
-                        <Label for="montant">Montant</Label>
-                        <Input
-                            id="montant"
-                            v-model="formulaire.montant"
-                            inputmode="decimal"
-                        />
-                        <InputError :message="formulaire.errors.montant" />
-                    </div>
-                </div>
-                <div class="grid gap-1">
-                    <Label for="frequence">Fréquence</Label>
-                    <NativeSelect
-                        id="frequence"
-                        v-model="formulaire.frequence"
-                        :options="frequences"
-                    />
-                    <InputError :message="formulaire.errors.frequence" />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="grid gap-1">
-                        <Label for="date_debut">Première échéance</Label>
-                        <Input
-                            id="date_debut"
-                            v-model="formulaire.date_debut"
-                            type="date"
-                        />
-                        <InputError :message="formulaire.errors.date_debut" />
-                    </div>
-                    <div class="grid gap-1">
-                        <Label for="date_fin">Dernière (facultatif)</Label>
-                        <Input
-                            id="date_fin"
-                            v-model="formulaire.date_fin"
-                            type="date"
-                        />
-                        <InputError :message="formulaire.errors.date_fin" />
-                    </div>
-                </div>
-                <label class="flex items-center gap-2 text-sm">
-                    <input
-                        v-model="formulaire.actif"
-                        type="checkbox"
-                        class="size-4"
-                    />
-                    Prendre en compte dans la prévision
-                </label>
-                <div class="flex justify-end gap-2">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        @click="formulaireOuvert = false"
-                    >
-                        Annuler
-                    </Button>
-                    <Button type="submit" :disabled="formulaire.processing">
-                        Enregistrer
-                    </Button>
-                </div>
-            </form>
         </section>
 
         <p class="text-xs text-muted-foreground">
@@ -525,7 +329,9 @@ function supprimer(o: Operation) {
             virements internes), écritures validées. Factures non lettrées
             attendues {{ delais.clients }} jours (clients) et
             {{ delais.fournisseurs }} jours (fournisseurs) après leur date ;
-            celles déjà échues comptent dans le premier mois.
+            celles déjà échues comptent dans le premier mois. Abonnements :
+            lignes de banque ou de caisse à l'échéance, lignes clients et
+            fournisseurs après le même délai.
         </p>
     </div>
 </template>

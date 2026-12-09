@@ -2,25 +2,19 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
-use App\Enums\FrequenceRecurrence;
-use App\Enums\SensFlux;
 use App\Http\Controllers\Controller;
 use App\Models\Exercice;
-use App\Models\OperationRecurrente;
+use App\Models\ModeleEcriture;
 use App\Models\Organisation;
 use App\Queries\PeriodeConsultation;
 use App\Queries\PrevisionTresorerie;
-use App\Support\Montant;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Prévision de trésorerie et opérations récurrentes qui l'alimentent.
+ * Prévision de trésorerie : disponibilités, échéances et abonnements.
  */
 class TresorerieController extends Controller
 {
@@ -57,95 +51,21 @@ class TresorerieController extends Controller
                 ], $resultat['mois']),
                 'flux' => array_map(fn ($f) => [...$f, 'montant' => $f['montant'] / 100], $resultat['flux']),
             ],
-            'operations' => OperationRecurrente::where('organisation_id', $organisation->id)->orderBy('libelle')->get()
-                ->map(fn (OperationRecurrente $o) => [
-                    'id' => $o->id,
-                    'libelle' => $o->libelle,
-                    'sens' => $o->sens->value,
-                    'montant' => Montant::enCentimes($o->montant) / 100,
-                    'frequence' => $o->frequence->value,
-                    'frequence_label' => $o->frequence->label(),
-                    'date_debut' => $o->date_debut->toDateString(),
-                    'date_fin' => $o->date_fin?->toDateString(),
-                    'actif' => $o->actif,
+            'abonnements' => ModeleEcriture::where('organisation_id', $organisation->id)
+                ->whereNotNull('periodicite')->whereNotNull('prochaine_echeance')
+                ->orderBy('prochaine_echeance')->get()
+                ->map(fn (ModeleEcriture $m) => [
+                    'id' => $m->id,
+                    'nom' => $m->nom,
+                    'periodicite' => $m->periodicite->label(),
+                    'prochaine_echeance' => $m->prochaine_echeance->toDateString(),
+                    'actif' => $m->actif && ! $m->estTermine(),
                 ]),
-            'sens' => SensFlux::options(),
-            'frequences' => FrequenceRecurrence::options(),
             'delais' => [
                 'clients' => (int) config('tresorerie.delai_clients_jours'),
                 'fournisseurs' => (int) config('tresorerie.delai_fournisseurs_jours'),
             ],
-            'peutModifier' => $request->user()->can('saisir', $organisation),
         ]);
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
-        $organisation = $this->organisation($request);
-        Gate::authorize('saisir', $organisation);
-
-        OperationRecurrente::create(['organisation_id' => $organisation->id, ...$this->valider($request)]);
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Opération récurrente ajoutée.']);
-
-        return back();
-    }
-
-    public function update(Request $request, OperationRecurrente $operation): RedirectResponse
-    {
-        $organisation = $this->organisation($request);
-        abort_unless($operation->organisation_id === $organisation->id, 404);
-        Gate::authorize('saisir', $organisation);
-
-        $operation->update($this->valider($request));
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Opération récurrente modifiée.']);
-
-        return back();
-    }
-
-    public function destroy(Request $request, OperationRecurrente $operation): RedirectResponse
-    {
-        $organisation = $this->organisation($request);
-        abort_unless($operation->organisation_id === $organisation->id, 404);
-        Gate::authorize('saisir', $organisation);
-
-        $operation->delete();
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Opération récurrente supprimée.']);
-
-        return back();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function valider(Request $request): array
-    {
-        $donnees = $request->validate([
-            'libelle' => ['required', 'string', 'max:150'],
-            'sens' => ['required', Rule::enum(SensFlux::class)],
-            'montant' => ['required', 'string', 'max:30', function (string $attribut, mixed $valeur, $echec) {
-                if (! Montant::estValide($valeur) || Montant::enCentimes($valeur) === 0) {
-                    $echec('Montant invalide.');
-                }
-            }],
-            'frequence' => ['required', Rule::enum(FrequenceRecurrence::class)],
-            'date_debut' => ['required', 'date_format:Y-m-d'],
-            'date_fin' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_debut'],
-            'actif' => ['boolean'],
-        ], [
-            'libelle.required' => 'Indiquez le libellé.',
-            'montant.required' => 'Indiquez le montant.',
-            'date_debut.required' => 'Indiquez la première échéance.',
-            'date_fin.after_or_equal' => 'La fin précède la première échéance.',
-        ]);
-
-        return [
-            ...$donnees,
-            'montant' => Montant::versDecimal(Montant::enCentimes($donnees['montant'])),
-            'actif' => $request->boolean('actif', true),
-        ];
     }
 
     private function organisation(Request $request): Organisation
