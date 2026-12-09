@@ -11,6 +11,7 @@ use App\Enums\RoleOrganisation;
 use App\Enums\StatutExercice;
 use App\Enums\StatutPeriode;
 use App\Models\Ecriture;
+use App\Models\EvenementExercice;
 use App\Models\Exercice;
 use App\Models\Organisation;
 use App\Models\Tiers;
@@ -101,7 +102,7 @@ class ClotureTest extends TestCase
         $soldes = $an->lignes()->with('compte')->get()
             ->mapWithKeys(fn ($l) => [$l->compte->numero => (float) $l->debit - (float) $l->credit]);
         $this->assertEquals([
-            '1013' => -1000000.0, '1301' => -60000.0, '4111' => 119000.0, '4431' => -19000.0, '5711' => 960000.0,
+            '1013' => -1000000.0, '131' => -60000.0, '4111' => 119000.0, '4431' => -19000.0, '5711' => 960000.0,
         ], $soldes->sortKeys()->all());
         $this->assertSame($this->client->id, $an->lignes()->where('compte_id', $this->compte('4111'))->value('tiers_id'));
 
@@ -110,14 +111,14 @@ class ClotureTest extends TestCase
         $this->ecriture('OD', '2026-12-31', [['6011', 100, 0], ['5711', 0, 100]]);
     }
 
-    public function test_une_perte_va_en_1309(): void
+    public function test_une_perte_va_en_139(): void
     {
         $this->ecriture('OD', '2026-12-31', [['6813', 200000, 0], ['2844', 0, 200000]]);
 
         $this->cloturer()->assertSessionHasNoErrors();
 
         $ligne = Ecriture::where('nature', Ecriture::NATURE_A_NOUVEAUX)->firstOrFail()
-            ->lignes()->where('compte_id', $this->compte('1309'))->firstOrFail();
+            ->lignes()->where('compte_id', $this->compte('139'))->firstOrFail();
         $this->assertEquals(140000, (float) $ligne->debit);
     }
 
@@ -164,5 +165,92 @@ class ClotureTest extends TestCase
 
         $this->actingAs($lecteur)->post(route('exercices.cloturer', $this->exercice), ['confirmation' => true])
             ->assertForbidden();
+    }
+
+    private function soldeCompte(string $numero, Exercice $exercice): float
+    {
+        return (float) Ecriture::where('exercice_id', $exercice->id)->where('statut', 'validee')
+            ->join('lignes_ecriture as l', 'l.ecriture_id', '=', 'ecritures.id')
+            ->where('l.compte_id', $this->compte($numero))
+            ->sum(\DB::raw('l.credit - l.debit'));
+    }
+
+    public function test_l_affectation_du_resultat_suit_la_decision(): void
+    {
+        $this->cloturer()->assertSessionHasNoErrors();
+        $suivant = $this->organisation->exercices()->where('libelle', '2027')->firstOrFail();
+
+        $this->actingAs($this->user)->get(route('exercices.show', $this->exercice))
+            ->assertInertia(fn ($page) => $page->where('resultat', 60000)->where('peutAffecter', true)->where('affectation', null));
+
+        // La répartition doit égaler le résultat.
+        $this->actingAs($this->user)->post(route('exercices.affecter', $this->exercice), [
+            'date' => '2027-06-30', 'decision' => 'AG du 30/06/2027',
+            'repartition' => [['compte_id' => $this->compte('111'), 'montant' => '1000']],
+        ])->assertSessionHasErrors('repartition');
+
+        // Compte hors réserves, report à nouveau ou dividendes.
+        $this->actingAs($this->user)->post(route('exercices.affecter', $this->exercice), [
+            'date' => '2027-06-30', 'decision' => 'AG du 30/06/2027',
+            'repartition' => [['compte_id' => $this->compte('5711'), 'montant' => '60000']],
+        ])->assertSessionHasErrors('repartition.0.compte_id');
+
+        $this->actingAs($this->user)->post(route('exercices.affecter', $this->exercice), [
+            'date' => '2027-06-30', 'decision' => 'AG du 30/06/2027',
+            'repartition' => [
+                ['compte_id' => $this->compte('111'), 'montant' => '6000'],
+                ['compte_id' => $this->compte('121'), 'montant' => '54000'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEquals(0, $this->soldeCompte('131', $suivant));
+        $this->assertEquals(6000, $this->soldeCompte('111', $suivant));
+        $this->assertEquals(54000, $this->soldeCompte('121', $suivant));
+        $this->assertSame(
+            [EvenementExercice::AFFECTATION, EvenementExercice::CLOTURE],
+            $this->exercice->evenements()->pluck('action')->all(),
+        );
+
+        // Une seule affectation.
+        $this->actingAs($this->user)->post(route('exercices.affecter', $this->exercice), [
+            'date' => '2027-07-01', 'decision' => 'AG bis',
+            'repartition' => [['compte_id' => $this->compte('121'), 'montant' => '60000']],
+        ])->assertSessionHasErrors('affectation');
+    }
+
+    public function test_la_reouverture_est_tracee_et_permet_de_recloturer(): void
+    {
+        $this->cloturer()->assertSessionHasNoErrors();
+        $suivant = $this->organisation->exercices()->where('libelle', '2027')->firstOrFail();
+        $this->actingAs($this->user)->post(route('exercices.affecter', $this->exercice), [
+            'date' => '2027-06-30', 'decision' => 'AG du 30/06/2027',
+            'repartition' => [['compte_id' => $this->compte('121'), 'montant' => '60000']],
+        ])->assertSessionHasNoErrors();
+
+        // Réservée aux administrateurs, motif obligatoire.
+        $comptable = User::factory()->create();
+        $this->organisation->users()->attach($comptable->id, ['role' => RoleOrganisation::Comptable->value]);
+        $comptable->switchOrganisation($this->organisation);
+        $this->actingAs($comptable)->post(route('exercices.rouvrir', $this->exercice), ['motif' => 'Correction d\'une facture oubliée', 'confirmation' => true])
+            ->assertForbidden();
+        $this->actingAs($this->user)->post(route('exercices.rouvrir', $this->exercice), ['motif' => 'court', 'confirmation' => true])
+            ->assertSessionHasErrors('motif');
+
+        $this->actingAs($this->user)->post(route('exercices.rouvrir', $this->exercice), ['motif' => 'Correction d\'une facture oubliée', 'confirmation' => true])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(StatutExercice::Ouvert, $this->exercice->refresh()->statut);
+        $this->assertSame(0, $this->exercice->periodes()->where('statut', StatutPeriode::Verrouillee->value)->count());
+        // Rien n'est supprimé : à-nouveaux et affectation sont contre-passés.
+        $this->assertEquals(0, $this->soldeCompte('121', $suivant));
+        $this->assertEquals(0, $this->soldeCompte('5711', $suivant));
+        $this->assertSame(4, Ecriture::where('exercice_id', $suivant->id)->count());
+        $this->assertSame('Correction d\'une facture oubliée', $this->exercice->evenements()->first()->motif);
+
+        // Correction, puis nouvelle clôture.
+        $this->ecriture('OD', '2026-12-31', [['6011', 1000, 0], ['5711', 0, 1000]]);
+        $this->cloturer()->assertSessionHasNoErrors();
+        $this->assertEquals(59000, $this->soldeCompte('131', $suivant));
+        $this->assertEquals(959000 * -1, $this->soldeCompte('5711', $suivant));
     }
 }
