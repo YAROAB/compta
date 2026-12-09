@@ -11,6 +11,7 @@ use App\Http\Controllers\Comptabilite\LettrageController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\PieceController;
 use App\Http\Controllers\Comptabilite\ProjetController;
+use App\Http\Controllers\Comptabilite\RapprochementController;
 use App\Http\Controllers\Comptabilite\TiersController;
 use App\Http\Controllers\Comptabilite\TvaController;
 use App\Http\Middleware\EnsureOrganisationSelected;
@@ -95,6 +96,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
+
+        Route::get('rapprochement', [RapprochementController::class, 'index'])->name('rapprochement.index');
+        Route::post('rapprochement', [RapprochementController::class, 'rapprocher'])->name('rapprochement.store');
+        Route::post('rapprochement/releves', [RapprochementController::class, 'importer'])->name('rapprochement.importer');
+        Route::post('rapprochement/propositions', [RapprochementController::class, 'accepter'])->name('rapprochement.accepter');
+        Route::delete('rapprochement/releves/{releve}', [RapprochementController::class, 'supprimerReleve'])->name('rapprochement.releves.destroy');
+        Route::delete('rapprochement/{rapprochement}', [RapprochementController::class, 'defaire'])->name('rapprochement.destroy');
 
         Route::post('ecritures/{ecriture}/contrepasser', [EcritureController::class, 'contrepasser'])->name('ecritures.contrepasser');
     });
