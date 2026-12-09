@@ -201,4 +201,28 @@ class ConsultationTest extends TestCase
         $this->actingAs($autre)->post(route('lettrage.store'), ['lignes' => $ids])->assertSessionHasErrors('lignes');
         $this->actingAs($autre)->delete(route('lettrage.destroy', [$this->compte('4111'), 'AA']))->assertNotFound();
     }
+
+    public function test_le_lettrage_se_parametre_par_compte_de_detail(): void
+    {
+        $compte = $this->organisation->comptes()->where('numero', '4111')->firstOrFail();
+        $facture = $this->ligne('4111', '2026-02-10');
+        $reglement = $this->ligne('4111', '2026-03-05');
+        $this->actingAs($this->user)->post(route('lettrage.store'), ['lignes' => [$facture->id, $reglement->id]]);
+
+        // Retirer le lettrage d'un compte qui a des lignes lettrées est refusé.
+        $this->actingAs($this->user)->put(route('comptes.update', $compte), ['libelle' => $compte->libelle, 'lettrable' => false])
+            ->assertSessionHasErrors('lettrable');
+
+        // Un compte de regroupement n'est pas lettrable.
+        $regroupement = $this->organisation->comptes()->where('numero', '411')->firstOrFail();
+        $this->actingAs($this->user)->put(route('comptes.update', $regroupement), ['libelle' => $regroupement->libelle, 'lettrable' => true])
+            ->assertSessionHasErrors('lettrable');
+
+        // Un compte de détail se rend lettrable : il apparaît dans le lettrage.
+        $divers = $this->organisation->comptes()->where('numero', '4721')->firstOrFail();
+        $this->assertFalse($divers->lettrable);
+        $this->actingAs($this->user)->put(route('comptes.update', $divers), ['libelle' => $divers->libelle, 'lettrable' => true])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($divers->fresh()->lettrable);
+    }
 }

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -89,6 +90,20 @@ class CompteController extends Controller
             'actif' => ['boolean'],
         ], [], ['libelle' => 'libellé']);
 
+        $lettrable = (bool) ($donnees['lettrable'] ?? $compte->lettrable);
+
+        if ($lettrable && $compte->regroupement) {
+            throw ValidationException::withMessages([
+                'lettrable' => 'Le lettrage se fait sur les comptes de détail, pas sur un compte de regroupement.',
+            ]);
+        }
+
+        if (! $lettrable && $compte->lettrable && $compte->lignes()->whereNotNull('lettrage')->exists()) {
+            throw ValidationException::withMessages([
+                'lettrable' => 'Des lignes de ce compte sont lettrées : délettrez-les avant de retirer le lettrage.',
+            ]);
+        }
+
         $compte->update($donnees);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Compte {$compte->numero} modifié."]);
@@ -114,7 +129,7 @@ class CompteController extends Controller
             $compte->delete();
 
             if ($parent && ! $parent->enfants()->exists()) {
-                $parent->update(['regroupement' => false]);
+                $parent->update(['regroupement' => false, 'lettrable' => $compte->lettrable]);
             }
         });
 

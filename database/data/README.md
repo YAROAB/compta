@@ -10,7 +10,9 @@ Plan de comptes du SYSCOHADA révisé (Acte uniforme OHADA du 26 janvier 2017), 
 | `libelle`   | Libellé                                                                                          |
 | `parent`    | Numéro du compte de regroupement immédiatement supérieur                                         |
 | `type`      | capitaux, immobilisation, stock, tiers, tresorerie, charge, produit, hao, hors_bilan, analytique |
-| `lettrable` | 1 si le compte se lettre (fournisseurs, clients, personnel…)                                     |
+| `lettrable` | 1 si le compte se lettre : comptes de détail uniquement (voir « Lettrage » ci-dessous)           |
+
+Lettrage (à confirmer par l'expert-comptable) : seuls les comptes de détail sont lettrables, jamais un compte de regroupement. Par défaut, dans les deux plans : 40, 41, 421, 422, 423, 427, 4711, 4712, 4717, 481 (sauf 4813), 482, 484, 485 ; en plus 488 (SYSCOHADA) et 45, 461 à 463, 469 (SYCEBNL). Chaque organisation ajuste le paramètre compte par compte dans le plan comptable ; un sous-compte hérite du paramètre de son parent, qui cesse d'être lettrable. On ne peut pas retirer le lettrage d'un compte qui a des lignes lettrées.
 
 Sources :
 
