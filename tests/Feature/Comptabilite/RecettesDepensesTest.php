@@ -74,10 +74,31 @@ class RecettesDepensesTest extends TestCase
                 ->where('etat.recettes.1.rubrique', '70')
                 ->where('etat.depenses.0.rubrique', '60')
                 ->where('etat.depenses.0.montant', 300000)
-                ->where('etat.smt.ressources', 3500000)
-                ->where('etat.smt.seuil', 30000000));
+                ->where('etat.smt.eligible', true)
+                ->where('etat.smt.seuil', 30000000)
+                ->where('etat.smt.categories.0.n', 2000000)
+                ->where('etat.smt.categories.2.n', 1500000));
 
         $csv = $this->actingAs($this->user)->get(route('recettes-depenses.export'))->assertOk()->streamedContent();
         $this->assertStringContainsString("14;\"Subventions d'investissement\";2000000", $csv);
+    }
+
+    public function test_le_smt_se_juge_par_categorie_et_en_cumul_sur_deux_exercices(): void
+    {
+        app(CreerExercice::class)->handle($this->organisation, '2025', Carbon::parse('2025-01-01'), Carbon::parse('2025-12-31'));
+        $this->ecriture('BQ', '2025-05-01', [['5211', 20000000, 0], ['711', 0, 20000000]]);
+        $this->ecriture('BQ', '2026-05-01', [['5211', 15000000, 0], ['711', 0, 15000000]]);
+        // Une autre catégorie sous le seuil ne change rien.
+        $this->ecriture('BQ', '2026-05-02', [['5211', 25000000, 0], ['7041', 0, 25000000]]);
+
+        $this->actingAs($this->user)->get(route('recettes-depenses'))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('etat.smt.eligible', false)
+                ->where('etat.smt.precedent', '2025')
+                ->where('etat.smt.categories.0.n', 15000000)
+                ->where('etat.smt.categories.0.cumul', 35000000)
+                ->where('etat.smt.categories.0.depasse', true)
+                ->where('etat.smt.categories.2.depasse', false)
+                ->where('etat.smt.motifs', ['Subventions cumulées sur deux exercices au-dessus du seuil']));
     }
 }

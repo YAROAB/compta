@@ -19,10 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RecettesDepenses
 {
-    /** Seuil du SMT (subventions, dons et legs de l'exercice), en centimes. */
-    public const SEUIL_SMT = 30_000_000_00;
-
-    public function __construct(private Mouvements $mouvements) {}
+    public function __construct(private Mouvements $mouvements, private EligibiliteSmt $eligibilite) {}
 
     /**
      * @return array{
@@ -33,7 +30,7 @@ class RecettesDepenses
      *     tresorerie: list<array{numero: string, libelle: string, ouverture: int, cloture: int}>,
      *     ouverture: int,
      *     cloture: int,
-     *     smt: array{ressources: int, seuil: int}|null
+     *     smt: array<string, mixed>|null
      * }
      */
     public function handle(PeriodeConsultation $periode): array
@@ -88,29 +85,9 @@ class RecettesDepenses
             'ouverture' => array_sum(array_column($comptes, 'ouverture')),
             'cloture' => array_sum(array_column($comptes, 'cloture')),
             'smt' => $periode->exercice->organisation->referentiel === Referentiel::Sycebnl
-                ? ['ressources' => $this->ressourcesSmt($periode), 'seuil' => self::SEUIL_SMT]
+                ? $this->eligibilite->handle($periode->exercice, $periode->brouillard)
                 : null,
         ];
-    }
-
-    /**
-     * Subventions, dons et legs de l'exercice entier (704, 71, 14), pour
-     * apprécier le seuil du système minimal de trésorerie.
-     */
-    private function ressourcesSmt(PeriodeConsultation $periode): int
-    {
-        $montant = DB::table('lignes_ecriture as l')
-            ->join('ecritures as e', 'e.id', '=', 'l.ecriture_id')
-            ->join('journaux as j', 'j.id', '=', 'e.journal_id')
-            ->join('comptes as c', 'c.id', '=', 'l.compte_id')
-            ->where('e.exercice_id', $periode->exercice->id)
-            ->where('j.type', '<>', TypeJournal::ANouveaux->value)
-            ->when(! $periode->brouillard, fn (Builder $q) => $q->where('e.statut', 'validee'))
-            ->where(fn (Builder $q) => $q->where('c.numero', 'like', '704%')->orWhere('c.numero', 'like', '71%')->orWhere('c.numero', 'like', '14%'))
-            ->selectRaw('coalesce(sum(l.credit - l.debit), 0)::text as montant')
-            ->value('montant');
-
-        return max(Mouvements::centimesSignes((string) $montant), 0);
     }
 
     /**

@@ -57,7 +57,16 @@ class ConsultationController extends Controller
                 'total_depenses' => $r['total_depenses'] / 100,
                 'ouverture' => $r['ouverture'] / 100,
                 'cloture' => $r['cloture'] / 100,
-                'smt' => $r['smt'] ? ['ressources' => $r['smt']['ressources'] / 100, 'seuil' => $r['smt']['seuil'] / 100] : null,
+                'smt' => $r['smt'] ? [
+                    ...$r['smt'],
+                    'seuil' => $r['smt']['seuil'] / 100,
+                    'categories' => array_map(fn (array $c) => [
+                        ...$c,
+                        'n' => $c['n'] / 100,
+                        'n1' => $c['n1'] === null ? null : $c['n1'] / 100,
+                        'cumul' => $c['cumul'] / 100,
+                    ], $r['smt']['categories']),
+                ] : null,
             ] : null,
         ]);
     }

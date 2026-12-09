@@ -36,7 +36,20 @@ const props = defineProps<{
         }[];
         ouverture: number;
         cloture: number;
-        smt: { ressources: number; seuil: number } | null;
+        smt: {
+            seuil: number;
+            precedent: string | null;
+            eligible: boolean;
+            motifs: string[];
+            categories: {
+                cle: string;
+                libelle: string;
+                n: number;
+                n1: number | null;
+                cumul: number;
+                depasse: boolean;
+            }[];
+        } | null;
     } | null;
 }>();
 
@@ -188,24 +201,64 @@ const sections = computed(() =>
                 </div>
             </section>
 
-            <div
-                v-if="etat.smt"
-                class="flex gap-2 rounded-xl border p-3 text-sm print:hidden"
-            >
-                <Info class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <p>
-                    Système minimal de trésorerie : subventions, dons et legs de
-                    l'exercice
-                    <strong>{{ formatMontant(etat.smt.ressources) }}</strong>
-                    pour un seuil de {{ formatMontant(etat.smt.seuil) }}.
+            <section v-if="etat.smt" class="grid gap-2 rounded-xl border p-3">
+                <h2 class="flex items-center gap-2 font-medium">
+                    <Info class="size-4 text-muted-foreground" />Système minimal
+                    de trésorerie
+                </h2>
+                <p
+                    :class="[
+                        'text-sm font-medium',
+                        etat.smt.eligible
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-amber-700 dark:text-amber-300',
+                    ]"
+                >
                     {{
-                        etat.smt.ressources <= etat.smt.seuil
-                            ? "L'association peut présenter cet état avec un bilan simplifié."
-                            : "Seuil dépassé : le système normal s'applique (bilan, compte de résultat, flux de trésorerie)."
+                        etat.smt.eligible
+                            ? 'Éligible : aucune catégorie de ressources ne dépasse le seuil.'
+                            : 'Système normal : ' +
+                              etat.smt.motifs.join(' ; ') +
+                              '.'
                     }}
-                    Seuil à confirmer avec votre expert-comptable.
                 </p>
-            </div>
+                <div
+                    class="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 text-xs text-muted-foreground"
+                >
+                    <span
+                        >Ressources (seuil
+                        {{ formatMontant(etat.smt.seuil) }})</span
+                    >
+                    <span class="w-24 text-right">Exercice</span>
+                    <span class="w-24 text-right">Cumul 2 ex.</span>
+                </div>
+                <div
+                    v-for="c in etat.smt.categories"
+                    :key="c.cle"
+                    :class="[
+                        'grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b border-border/50 py-1.5 text-sm tabular-nums last:border-0',
+                        c.depasse &&
+                            'font-semibold text-amber-700 dark:text-amber-300',
+                    ]"
+                >
+                    <span>{{ c.libelle }}</span>
+                    <span class="w-24 text-right">{{
+                        formatMontant(c.n)
+                    }}</span>
+                    <span class="w-24 text-right">{{
+                        c.n1 === null ? '-' : formatMontant(c.cumul)
+                    }}</span>
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    SYCEBNL, article 6 : seuil de 30 millions FCFA par
+                    catégorie, y compris en cumul sur deux exercices{{
+                        etat.smt.precedent
+                            ? ` (avec ${etat.smt.precedent})`
+                            : ''
+                    }}. Calcul sur l'exercice entier. Rattachement des comptes à
+                    faire valider ; les exigences des bailleurs sont distinctes.
+                </p>
+            </section>
 
             <p class="text-xs text-muted-foreground print:hidden">
                 Encaissements et décaissements de la période (caisse, banque,
