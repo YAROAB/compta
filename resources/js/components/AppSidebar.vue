@@ -14,6 +14,7 @@ import {
     Scale,
     Receipt,
     FileSpreadsheet,
+    FileText,
     FolderKanban,
     Wallet,
 } from '@lucide/vue';
@@ -40,6 +41,7 @@ import { index as journaux } from '@/routes/journaux';
 import { index as lettrage } from '@/routes/lettrage';
 import { index as rapprochement } from '@/routes/rapprochement';
 import { index as tva } from '@/routes/tva';
+import { index as ventes } from '@/routes/ventes';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
@@ -47,6 +49,7 @@ import type { NavItem } from '@/types';
 const mainNavItems: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
     { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Factures et devis', href: ventes(), icon: FileText },
     { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
