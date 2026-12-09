@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ChevronRight, Plus, ScanText, Search } from '@lucide/vue';
+import { ChevronRight, Plus, Repeat, ScanText, Search } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import BoutonsExport from '@/components/BoutonsExport.vue';
 import Heading from '@/components/Heading.vue';
@@ -14,6 +14,7 @@ import { formatDate, formatMontant } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { create, index, show } from '@/routes/ecritures';
 import { journal as exporterJournal } from '@/routes/exports';
+import { index as modeles } from '@/routes/modeles-ecriture';
 import { create as createPiece } from '@/routes/pieces';
 import type { Option, Pagine } from '@/types';
 
@@ -89,6 +90,9 @@ function filtrer(champ: keyof Filtres, valeur: string | null) {
                 v-if="peutSaisir"
                 class="flex shrink-0 flex-col gap-2 sm:flex-row"
             >
+                <Button as-child size="sm" variant="outline">
+                    <Link :href="modeles()"><Repeat />Modèles</Link>
+                </Button>
                 <Button as-child size="sm" variant="outline">
                     <Link :href="createPiece()">
                         <ScanText />Depuis une pièce
