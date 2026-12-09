@@ -43,8 +43,8 @@ const aVenir = [
     },
     {
         icon: Receipt,
-        titre: 'Clôture',
-        texte: "Clôture de l'exercice et reprise des à-nouveaux.",
+        titre: 'SYCEBNL',
+        texte: 'Associations, ONG et suivi des projets de développement.',
     },
 ];
 </script>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Lock, LockOpen } from '@lucide/vue';
+import { Lock, LockKeyhole, LockOpen } from '@lucide/vue';
 import { computed } from 'vue';
 import ExerciceController from '@/actions/App/Http/Controllers/Comptabilite/ExerciceController';
 import Heading from '@/components/Heading.vue';
@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatMois } from '@/lib/format';
 import { index as ecritures } from '@/routes/ecritures';
-import { index } from '@/routes/exercices';
+import { cloture, index } from '@/routes/exercices';
 import type { Exercice, Periode } from '@/types';
 
 defineOptions({
@@ -22,6 +22,7 @@ defineProps<{
     exercice: Exercice;
     periodes: (Periode & { nombre_brouillard: number })[];
     peutVerrouiller: boolean;
+    peutCloturer: boolean;
 }>();
 
 const page = usePage();
@@ -46,6 +47,17 @@ function basculer(periode: Periode) {
             :title="`Exercice ${exercice.libelle}`"
             :description="`Du ${formatDate(exercice.date_debut)} au ${formatDate(exercice.date_fin)} · ${exercice.statut_label}`"
         />
+
+        <Button
+            v-if="peutCloturer"
+            variant="outline"
+            class="mb-3 w-full sm:w-auto"
+            as-child
+        >
+            <Link :href="cloture(exercice.id)">
+                <LockKeyhole />Clôturer l'exercice
+            </Link>
+        </Button>
 
         <InputError :message="erreur" class="mb-3" />
 
