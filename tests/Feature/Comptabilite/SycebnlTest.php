@@ -65,10 +65,10 @@ class SycebnlTest extends TestCase
         $this->ecriture('AN', '2026-01-01', [['1011', 0, 5000000], ['5211', 5000000, 0]]);
         $this->ecriture('OD', '2026-02-01', [['411', 200000, 0], ['701', 0, 200000]]);
         $this->ecriture('BQ', '2026-02-10', [['5211', 1000000, 0], ['7041', 0, 1000000]]);
-        $this->ecriture('BQ', '2026-03-01', [['5211', 3000000, 0], ['712', 0, 3000000]]);
+        $this->ecriture('BQ', '2026-03-01', [['5211', 3000000, 0], ['713', 0, 3000000]]);
         $this->ecriture('BQ', '2026-04-01', [['6384', 500000, 0], ['5211', 0, 500000]]);
-        $this->ecriture('BQ', '2026-05-01', [['244', 1000000, 0], ['5211', 0, 1000000]]);
-        $this->ecriture('OD', '2026-12-31', [['6813', 100000, 0], ['284', 0, 100000]]);
+        $this->ecriture('BQ', '2026-05-01', [['2441', 1000000, 0], ['5211', 0, 1000000]]);
+        $this->ecriture('OD', '2026-12-31', [['6813', 100000, 0], ['2844', 0, 100000]]);
     }
 
     private function poste(array $lignes, string $ref, string $champ = 'net'): float|int|null
@@ -83,9 +83,14 @@ class SycebnlTest extends TestCase
         $this->assertGreaterThan(800, $comptes->count());
         $this->assertSame('Cotisations des adhérents', $comptes['701']);
         $this->assertSame('Dons', $comptes['7041']);
-        $this->assertSame("Résultat en instance d'affectation", $comptes['128']);
-        $this->assertSame('Fonds non consommés en fin d\'exercice (projet spécifique)', $comptes['165']);
+        $this->assertSame("Résultat net en instance d'affectation", $comptes['128']);
+        $this->assertSame('Fonds affectés à un projet spécifique', $comptes['165']);
         $this->assertSame('Bénévolat', $comptes['914']);
+        // Nomenclature du texte officiel (JO OHADA 2023).
+        $this->assertSame('Secours en nature', $comptes['900']);
+        $this->assertSame('Bailleurs - projet de développement, fonds d\'administration', $comptes['462']);
+        $this->assertSame('Fondateurs, dirigeants, comptes courants', $comptes['4525']);
+        $this->assertFalse($comptes->has('461'));
         $this->assertTrue($this->organisation->comptes()->where('numero', '411')->value('lettrable'));
         $this->assertFalse($comptes->has('54'));
         $this->assertSame(6, $this->organisation->journaux()->count());
