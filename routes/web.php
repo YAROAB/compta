@@ -3,6 +3,7 @@
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
+use App\Http\Controllers\Comptabilite\DeclarationController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
@@ -92,6 +93,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('tva/{periode}/liquider', [TvaController::class, 'liquider'])->name('tva.liquider');
         Route::post('taxes', [TvaController::class, 'storeTaxe'])->name('taxes.store');
         Route::put('taxes/{taxe}', [TvaController::class, 'updateTaxe'])->name('taxes.update');
+
+        Route::get('declarations', [DeclarationController::class, 'index'])->name('declarations.index');
 
         Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');

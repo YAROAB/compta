@@ -13,6 +13,7 @@ import {
     Link2,
     Scale,
     Receipt,
+    FileText,
     FileSpreadsheet,
     FolderKanban,
     Wallet,
@@ -40,6 +41,7 @@ import { index as journaux } from '@/routes/journaux';
 import { index as lettrage } from '@/routes/lettrage';
 import { index as rapprochement } from '@/routes/rapprochement';
 import { index as tva } from '@/routes/tva';
+import { index as declarations } from '@/routes/declarations';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
@@ -53,6 +55,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
     { title: 'TVA', href: tva(), icon: Receipt },
+    { title: 'Déclarations du mois', href: declarations(), icon: FileText },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
     { title: 'Projets', href: projets(), icon: FolderKanban },
     { title: 'Journaux', href: journaux(), icon: Library },
