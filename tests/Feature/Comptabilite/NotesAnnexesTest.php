@@ -103,7 +103,7 @@ class NotesAnnexesTest extends TestCase
         $exercice = $this->organisation->exercices()->where('libelle', '2026')->first();
 
         $this->actingAs($this->user)
-            ->put(route('etats.notes.update', [$exercice, '2']), ['contenu' => "  Comptes établis selon le SYSCOHADA révisé.  "])
+            ->put(route('etats.notes.update', [$exercice, '2']), ['contenu' => '  Comptes établis selon le SYSCOHADA révisé.  '])
             ->assertSessionHasNoErrors();
         $this->assertSame('Comptes établis selon le SYSCOHADA révisé.', $this->note('2')['contenu']);
 
