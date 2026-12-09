@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { Building2, CalendarRange, LayoutGrid } from '@lucide/vue';
+import {
+    BookText,
+    Building2,
+    CalendarRange,
+    LayoutGrid,
+    Users,
+} from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -15,12 +21,16 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as comptes } from '@/routes/comptes';
 import { index as exercices } from '@/routes/exercices';
 import { index as organisations } from '@/routes/organisations';
+import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
+    { title: 'Plan comptable', href: comptes(), icon: BookText },
+    { title: 'Tiers', href: tiers(), icon: Users },
     { title: 'Exercices', href: exercices(), icon: CalendarRange },
     { title: 'Organisations', href: organisations(), icon: Building2 },
 ];

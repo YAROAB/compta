@@ -45,7 +45,7 @@ npm run types:check  # vérification TypeScript
 ## Feuille de route SYSCOHADA
 
 1. **J0 Socle** : authentification, organisations multi-entités, exercices et périodes, PWA. ✅
-2. **J1 Plan de comptes** : plan SYSCOHADA révisé, comptes et tiers.
+2. **J1 Plan de comptes** : plan SYSCOHADA révisé, comptes et tiers. ✅
 3. **J2 Journaux et saisie** : pièces, validation, numérotation, contre-passation.
 4. **J3 Consultation** : grand livre, balances, lettrage, exports.
 5. **J4 TVA Niger** : codes TVA, déclaration mensuelle.

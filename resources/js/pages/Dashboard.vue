@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
-    BookText,
     CalendarRange,
     FileSpreadsheet,
     NotebookPen,
@@ -34,11 +33,6 @@ const page = usePage();
 const organisation = computed(() => page.props.organisation);
 
 const aVenir = [
-    {
-        icon: BookText,
-        titre: 'Plan comptable',
-        texte: 'Plan SYSCOHADA révisé, comptes et tiers.',
-    },
     {
         icon: NotebookPen,
         titre: 'Saisie des écritures',

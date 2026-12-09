@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    BookText,
     Building2,
     CalendarRange,
     LayoutGrid,
     Menu,
     Search,
+    Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -42,8 +44,10 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
+import { index as comptes } from '@/routes/comptes';
 import { index as exercices } from '@/routes/exercices';
 import { index as organisations } from '@/routes/organisations';
+import { index as tiers } from '@/routes/tiers';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
@@ -63,6 +67,8 @@ const activeItemStyles =
 
 const mainNavItems: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
+    { title: 'Plan comptable', href: comptes(), icon: BookText },
+    { title: 'Tiers', href: tiers(), icon: Users },
     { title: 'Exercices', href: exercices(), icon: CalendarRange },
     { title: 'Organisations', href: organisations(), icon: Building2 },
 ];

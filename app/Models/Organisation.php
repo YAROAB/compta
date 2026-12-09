@@ -63,6 +63,22 @@ class Organisation extends Model
     }
 
     /**
+     * @return HasMany<Compte, $this>
+     */
+    public function comptes(): HasMany
+    {
+        return $this->hasMany(Compte::class);
+    }
+
+    /**
+     * @return HasMany<Tiers, $this>
+     */
+    public function tiers(): HasMany
+    {
+        return $this->hasMany(Tiers::class);
+    }
+
+    /**
      * @return HasMany<Exercice, $this>
      */
     public function exercices(): HasMany
