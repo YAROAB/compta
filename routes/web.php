@@ -62,6 +62,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('grand-livre', [ConsultationController::class, 'grandLivre'])->name('grand-livre');
         Route::get('grand-livre/export', [ConsultationController::class, 'exporterGrandLivre'])->name('grand-livre.export');
         Route::get('balance', [ConsultationController::class, 'balance'])->name('balance');
+        Route::get('recettes-depenses', [ConsultationController::class, 'recettesDepenses'])->name('recettes-depenses');
+        Route::get('recettes-depenses/export', [ConsultationController::class, 'exporterRecettesDepenses'])->name('recettes-depenses.export');
         Route::get('balance/export', [ConsultationController::class, 'exporterBalance'])->name('balance.export');
 
         Route::get('projets', [ProjetController::class, 'index'])->name('projets.index');
