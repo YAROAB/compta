@@ -37,6 +37,8 @@ class ContrePasserEcriture
             'compte_id' => $l->compte_id,
             'tiers_id' => $l->tiers_id,
             'taxe_id' => $l->taxe_id,
+            'projet_id' => $l->projet_id,
+            'ligne_budgetaire_id' => $l->ligne_budgetaire_id,
             // Base négative impossible : la contre-passation garde la base et inverse les sens.
             'base_taxe' => $l->base_taxe !== null ? Montant::enCentimes($l->base_taxe) : null,
             'libelle' => $l->libelle,

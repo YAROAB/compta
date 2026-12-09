@@ -12,8 +12,10 @@ use App\Models\Compte;
 use App\Models\Ecriture;
 use App\Models\Exercice;
 use App\Models\Journal;
+use App\Models\LigneBudgetaire;
 use App\Models\LigneEcriture;
 use App\Models\Organisation;
+use App\Models\Projet;
 use App\Models\Taxe;
 use App\Models\Tiers;
 use Illuminate\Http\RedirectResponse;
@@ -125,6 +127,8 @@ class EcritureController extends Controller
             'lignes.compte:id,numero,libelle',
             'lignes.tiers:id,code,nom',
             'lignes.taxe:id,code,libelle',
+            'lignes.projet:id,code',
+            'lignes.ligneBudgetaire:id,code,libelle',
             'auteur:id,name',
             'validateur:id,name',
             'contrepassation:id,contrepassation_de_id,journal_id,numero,statut',
@@ -162,6 +166,7 @@ class EcritureController extends Controller
                     'compte_libelle' => $l->compte->libelle,
                     'tiers' => $l->tiers ? "{$l->tiers->code} {$l->tiers->nom}" : null,
                     'taxe' => $l->taxe ? ['libelle' => $l->taxe->libelle, 'base' => $l->base_taxe] : null,
+                    'imputation' => $l->projet ? trim($l->projet->code.' '.($l->ligneBudgetaire?->code ?? '').' '.($l->ligneBudgetaire?->libelle ?? '')) : null,
                     'libelle' => $l->libelle,
                     'debit' => $l->debit,
                     'credit' => $l->credit,
@@ -195,6 +200,8 @@ class EcritureController extends Controller
                     'tiers_id' => $l->tiers_id,
                     'taxe_id' => $l->taxe_id,
                     'base_taxe' => $l->base_taxe !== null ? $this->saisie($l->base_taxe) : '',
+                    'projet_id' => $l->projet_id,
+                    'ligne_budgetaire_id' => $l->ligne_budgetaire_id,
                     'libelle' => $l->libelle ?? '',
                     'debit' => $this->saisie($l->debit),
                     'credit' => $this->saisie($l->credit),
@@ -304,6 +311,14 @@ class EcritureController extends Controller
                     'compte_collecte_id' => $t->compte_collecte_id,
                     'compte_deductible_id' => $t->compte_deductible_id,
                 ]) : [],
+            'projets' => $organisation->projets()->where('actif', true)->with('lignesBudgetaires:id,projet_id,code,libelle')
+                ->get(['id', 'code', 'intitule'])
+                ->map(fn (Projet $p) => [
+                    'id' => $p->id,
+                    'code' => $p->code,
+                    'intitule' => $p->intitule,
+                    'lignes' => $p->lignesBudgetaires->map(fn (LigneBudgetaire $l) => ['id' => $l->id, 'code' => $l->code, 'libelle' => $l->libelle]),
+                ]),
             'tiers' => $organisation->tiers()->where('actif', true)->orderBy('nom')
                 ->get(['id', 'code', 'nom', 'compte_id'])
                 ->map(fn (Tiers $t) => ['id' => $t->id, 'code' => $t->code, 'nom' => $t->nom, 'compte_id' => $t->compte_id]),

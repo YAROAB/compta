@@ -92,6 +92,13 @@ export type TaxeSaisie = {
     compte_deductible_id: number | null;
 };
 
+export type ProjetSaisie = {
+    id: number;
+    code: string;
+    intitule: string;
+    lignes: { id: number; code: string; libelle: string }[];
+};
+
 export type LigneSaisie = {
     /** Identifiant local de la ligne, et ligne HT dont dépend une TVA. */
     cle?: string;
@@ -100,6 +107,8 @@ export type LigneSaisie = {
     tiers_id: number | null;
     taxe_id?: number | null;
     base_taxe?: string;
+    projet_id?: number | null;
+    ligne_budgetaire_id?: number | null;
     libelle: string;
     debit: string;
     credit: string;
@@ -120,4 +129,15 @@ export type FiltresPeriode = {
     du: string;
     au: string;
     brouillard: boolean;
+};
+
+export type Projet = {
+    id: number;
+    code: string;
+    intitule: string;
+    bailleur: string | null;
+    convention: string | null;
+    date_debut: string;
+    date_fin: string;
+    actif: boolean;
 };
