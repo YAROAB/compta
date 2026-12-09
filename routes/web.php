@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Comptabilite\BalanceAgeeController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
@@ -96,6 +97,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
+
+        Route::get('balance-agee', [BalanceAgeeController::class, 'index'])->name('balance-agee.index');
+        Route::get('relances/{tiers}', [BalanceAgeeController::class, 'relance'])->name('relances.show');
 
         Route::get('rapprochement', [RapprochementController::class, 'index'])->name('rapprochement.index');
         Route::post('rapprochement', [RapprochementController::class, 'rapprocher'])->name('rapprochement.store');
