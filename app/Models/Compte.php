@@ -74,6 +74,14 @@ class Compte extends Model
     }
 
     /**
+     * @return HasMany<LigneEcriture, $this>
+     */
+    public function lignes(): HasMany
+    {
+        return $this->hasMany(LigneEcriture::class);
+    }
+
+    /**
      * Comptes ouverts à la saisie : actifs et sans sous-compte.
      *
      * @param  Builder<Compte>  $query

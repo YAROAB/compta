@@ -98,3 +98,12 @@ export type EcritureSaisie = {
     libelle: string;
     lignes: LigneSaisie[];
 };
+
+export type ExerciceOption = Option & { date_debut: string; date_fin: string };
+
+export type FiltresPeriode = {
+    exercice: number;
+    du: string;
+    au: string;
+    brouillard: boolean;
+};

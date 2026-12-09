@@ -10,6 +10,9 @@ import {
     Users,
     Library,
     NotebookPen,
+    BookOpen,
+    Link2,
+    Scale,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -45,11 +48,12 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
-import { dashboard } from '@/routes';
+import { balance, dashboard, grandLivre } from '@/routes';
 import { index as comptes } from '@/routes/comptes';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
+import { index as lettrage } from '@/routes/lettrage';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { BreadcrumbItem, NavItem } from '@/types';
@@ -72,6 +76,9 @@ const activeItemStyles =
 const mainNavItems: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
     { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
+    { title: 'Balance', href: balance(), icon: Scale },
+    { title: 'Lettrage', href: lettrage(), icon: Link2 },
     { title: 'Journaux', href: journaux(), icon: Library },
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },

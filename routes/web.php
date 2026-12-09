@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Comptabilite\CompteController;
+use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\JournalController;
+use App\Http\Controllers\Comptabilite\LettrageController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\TiersController;
 use App\Http\Middleware\EnsureOrganisationSelected;
@@ -52,6 +54,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('ecritures/{ecriture}', [EcritureController::class, 'update'])->name('ecritures.update');
         Route::delete('ecritures/{ecriture}', [EcritureController::class, 'destroy'])->name('ecritures.destroy');
         Route::post('ecritures/{ecriture}/valider', [EcritureController::class, 'valider'])->name('ecritures.valider');
+        Route::get('grand-livre', [ConsultationController::class, 'grandLivre'])->name('grand-livre');
+        Route::get('grand-livre/export', [ConsultationController::class, 'exporterGrandLivre'])->name('grand-livre.export');
+        Route::get('balance', [ConsultationController::class, 'balance'])->name('balance');
+        Route::get('balance/export', [ConsultationController::class, 'exporterBalance'])->name('balance.export');
+
+        Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
+        Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
+        Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
+
         Route::post('ecritures/{ecriture}/contrepasser', [EcritureController::class, 'contrepasser'])->name('ecritures.contrepasser');
     });
 });
