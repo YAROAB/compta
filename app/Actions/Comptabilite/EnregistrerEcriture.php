@@ -21,7 +21,7 @@ class EnregistrerEcriture
 
     /**
      * @param  array{journal_id: int, date: Carbon, reference: string|null, libelle: string, contrepassation_de_id?: int|null, nature?: string|null, cle_nature?: string|null}  $entete
-     * @param  list<array{compte_id: int, tiers_id: int|null, taxe_id?: int|null, base_taxe?: int|null, libelle: string|null, debit: int, credit: int}>  $lignes  montants en centimes
+     * @param  list<array{compte_id: int, tiers_id: int|null, taxe_id?: int|null, projet_id?: int|null, ligne_budgetaire_id?: int|null, base_taxe?: int|null, libelle: string|null, debit: int, credit: int}>  $lignes  montants en centimes
      */
     public function handle(Organisation $organisation, User $auteur, array $entete, array $lignes, ?Ecriture $ecriture = null): Ecriture
     {
@@ -61,6 +61,8 @@ class EnregistrerEcriture
                 'compte_id' => $l['compte_id'],
                 'tiers_id' => $l['tiers_id'],
                 'taxe_id' => $l['taxe_id'] ?? null,
+                'projet_id' => $l['projet_id'] ?? null,
+                'ligne_budgetaire_id' => $l['ligne_budgetaire_id'] ?? null,
                 'base_taxe' => isset($l['base_taxe']) ? Montant::versDecimal($l['base_taxe']) : null,
                 'libelle' => $l['libelle'],
                 'debit' => Montant::versDecimal($l['debit']),

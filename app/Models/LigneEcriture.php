@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property int $compte_id
  * @property int|null $tiers_id
  * @property int|null $taxe_id
+ * @property int|null $projet_id
+ * @property int|null $ligne_budgetaire_id
  * @property string|null $base_taxe
  * @property string|null $libelle
  * @property string $debit
@@ -23,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $lettrage
  * @property Carbon|null $lettree_le
  */
-#[Fillable(['ordre', 'compte_id', 'tiers_id', 'taxe_id', 'libelle', 'debit', 'credit', 'base_taxe'])]
+#[Fillable(['ordre', 'compte_id', 'tiers_id', 'taxe_id', 'projet_id', 'ligne_budgetaire_id', 'libelle', 'debit', 'credit', 'base_taxe'])]
 class LigneEcriture extends Model
 {
     protected $table = 'lignes_ecriture';
@@ -52,6 +54,22 @@ class LigneEcriture extends Model
     public function compte(): BelongsTo
     {
         return $this->belongsTo(Compte::class);
+    }
+
+    /**
+     * @return BelongsTo<Projet, $this>
+     */
+    public function projet(): BelongsTo
+    {
+        return $this->belongsTo(Projet::class);
+    }
+
+    /**
+     * @return BelongsTo<LigneBudgetaire, $this>
+     */
+    public function ligneBudgetaire(): BelongsTo
+    {
+        return $this->belongsTo(LigneBudgetaire::class);
     }
 
     /**

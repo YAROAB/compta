@@ -109,4 +109,12 @@ class Organisation extends Model
     {
         return $this->hasMany(Exercice::class)->orderByDesc('date_debut');
     }
+
+    /**
+     * @return HasMany<Projet, $this>
+     */
+    public function projets(): HasMany
+    {
+        return $this->hasMany(Projet::class)->orderBy('code');
+    }
 }

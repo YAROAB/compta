@@ -41,11 +41,6 @@ const aVenir = [
         titre: 'TFT et notes annexes',
         texte: 'Tableau des flux de trésorerie et annexes.',
     },
-    {
-        icon: Receipt,
-        titre: 'Projets de développement',
-        texte: 'Suivi par bailleur, ressources-emplois et exécution budgétaire.',
-    },
 ];
 </script>
 

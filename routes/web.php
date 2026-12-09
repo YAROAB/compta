@@ -9,6 +9,7 @@ use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
+use App\Http\Controllers\Comptabilite\ProjetController;
 use App\Http\Controllers\Comptabilite\TiersController;
 use App\Http\Controllers\Comptabilite\TvaController;
 use App\Http\Middleware\EnsureOrganisationSelected;
@@ -63,6 +64,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('balance', [ConsultationController::class, 'balance'])->name('balance');
         Route::get('balance/export', [ConsultationController::class, 'exporterBalance'])->name('balance.export');
 
+        Route::get('projets', [ProjetController::class, 'index'])->name('projets.index');
+        Route::get('projets/create', [ProjetController::class, 'create'])->name('projets.create');
+        Route::post('projets', [ProjetController::class, 'store'])->name('projets.store');
+        Route::get('projets/{projet}', [ProjetController::class, 'show'])->name('projets.show');
+        Route::get('projets/{projet}/edit', [ProjetController::class, 'edit'])->name('projets.edit');
+        Route::put('projets/{projet}', [ProjetController::class, 'update'])->name('projets.update');
+        Route::get('projets/{projet}/export', [ProjetController::class, 'exporter'])->name('projets.export');
+        Route::post('projets/{projet}/lignes', [ProjetController::class, 'storeLigne'])->name('projets.lignes.store');
+        Route::put('lignes-budgetaires/{ligne}', [ProjetController::class, 'updateLigne'])->name('lignes-budgetaires.update');
+        Route::delete('lignes-budgetaires/{ligne}', [ProjetController::class, 'destroyLigne'])->name('lignes-budgetaires.destroy');
         Route::get('etats-financiers', [EtatsController::class, 'index'])->name('etats.index');
 
         Route::get('tva', [TvaController::class, 'index'])->name('tva.index');

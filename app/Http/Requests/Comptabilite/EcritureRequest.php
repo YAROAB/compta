@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Comptabilite;
 
+use App\Models\LigneBudgetaire;
 use App\Models\Organisation;
 use App\Support\Montant;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -57,6 +58,11 @@ class EcritureRequest extends FormRequest
                 Rule::exists('taxes', 'id')->where('organisation_id', $organisation->id)->where('actif', true),
             ],
             'lignes.*.base_taxe' => ['nullable'],
+            'lignes.*.projet_id' => [
+                'nullable',
+                Rule::exists('projets', 'id')->where('organisation_id', $organisation->id)->where('actif', true),
+            ],
+            'lignes.*.ligne_budgetaire_id' => ['nullable', 'integer'],
             'lignes.*.libelle' => ['nullable', 'string', 'max:255'],
             'lignes.*.debit' => ['nullable'],
             'lignes.*.credit' => ['nullable'],
@@ -75,6 +81,7 @@ class EcritureRequest extends FormRequest
             'lignes.*.compte_id.exists' => 'Ce compte n\'est pas ouvert à la saisie.',
             'lignes.*.tiers_id.exists' => 'Ce tiers est introuvable ou inactif.',
             'lignes.*.taxe_id.exists' => 'Ce code de TVA est introuvable ou inactif.',
+            'lignes.*.projet_id.exists' => 'Ce projet est introuvable ou clôturé.',
             'journal_id.exists' => 'Ce journal est introuvable ou inactif.',
         ];
     }
@@ -121,6 +128,7 @@ class EcritureRequest extends FormRequest
 
                 $this->verifierTiers($validator);
                 $this->verifierTaxes($validator);
+                $this->verifierImputations($validator);
 
                 if ($debit !== $credit) {
                     $ecart = number_format(abs($debit - $credit) / 100, 2, ',', ' ');
@@ -177,6 +185,25 @@ class EcritureRequest extends FormRequest
         }
     }
 
+    /**
+     * Une ligne budgétaire appartient au projet de la ligne d'écriture.
+     */
+    private function verifierImputations(Validator $validator): void
+    {
+        $lignes = collect((array) $this->input('lignes', []));
+        $projetsDesLignes = LigneBudgetaire::query()
+            ->whereIn('id', $lignes->pluck('ligne_budgetaire_id')->filter())
+            ->pluck('projet_id', 'id');
+
+        foreach ($lignes as $i => $ligne) {
+            $budget = $ligne['ligne_budgetaire_id'] ?? null;
+
+            if ($budget && (int) $projetsDesLignes->get((int) $budget) !== (int) ($ligne['projet_id'] ?? 0)) {
+                $validator->errors()->add("lignes.$i.projet_id", 'Cette ligne budgétaire n\'appartient pas au projet.');
+            }
+        }
+    }
+
     public function dateEcriture(): Carbon
     {
         return Carbon::createFromFormat('Y-m-d', (string) $this->input('date'))->startOfDay();
@@ -185,7 +212,7 @@ class EcritureRequest extends FormRequest
     /**
      * Lignes normalisées, montants en centimes.
      *
-     * @return list<array{compte_id: int, tiers_id: int|null, taxe_id: int|null, base_taxe: int|null, libelle: string|null, debit: int, credit: int}>
+     * @return list<array{compte_id: int, tiers_id: int|null, taxe_id: int|null, base_taxe: int|null, projet_id: int|null, ligne_budgetaire_id: int|null, libelle: string|null, debit: int, credit: int}>
      */
     public function lignes(): array
     {
@@ -194,6 +221,8 @@ class EcritureRequest extends FormRequest
             'tiers_id' => isset($l['tiers_id']) && $l['tiers_id'] !== '' ? (int) $l['tiers_id'] : null,
             'taxe_id' => isset($l['taxe_id']) && $l['taxe_id'] !== '' ? (int) $l['taxe_id'] : null,
             'base_taxe' => isset($l['taxe_id']) && $l['taxe_id'] !== '' ? Montant::enCentimes($l['base_taxe'] ?? null) : null,
+            'projet_id' => isset($l['projet_id']) && $l['projet_id'] !== '' ? (int) $l['projet_id'] : null,
+            'ligne_budgetaire_id' => isset($l['projet_id'], $l['ligne_budgetaire_id']) && $l['projet_id'] !== '' && $l['ligne_budgetaire_id'] !== '' ? (int) $l['ligne_budgetaire_id'] : null,
             'libelle' => isset($l['libelle']) && trim((string) $l['libelle']) !== '' ? trim((string) $l['libelle']) : null,
             'debit' => Montant::enCentimes($l['debit'] ?? null),
             'credit' => Montant::enCentimes($l['credit'] ?? null),

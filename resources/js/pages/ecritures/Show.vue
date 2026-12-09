@@ -32,6 +32,7 @@ type Ligne = {
     compte_libelle: string;
     tiers: string | null;
     taxe: { libelle: string; base: string } | null;
+    imputation: string | null;
     libelle: string | null;
     debit: string;
     credit: string;
@@ -99,6 +100,7 @@ const details = (l: Ligne) =>
         l.tiers,
         l.libelle,
         l.taxe ? `${l.taxe.libelle} sur ${formatMontant(l.taxe.base)}` : null,
+        l.imputation ? `Projet ${l.imputation}` : null,
     ]
         .filter(Boolean)
         .join(' · ');
@@ -178,7 +180,7 @@ const dateValidation = computed(() =>
                     </span>
                 </div>
                 <p
-                    v-if="l.tiers || l.libelle || l.taxe"
+                    v-if="l.tiers || l.libelle || l.taxe || l.imputation"
                     class="text-sm text-muted-foreground"
                 >
                     {{ details(l) }}

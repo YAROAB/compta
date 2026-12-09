@@ -16,6 +16,7 @@ import type {
     EcritureSaisie,
     JournalSaisie,
     LigneSaisie,
+    ProjetSaisie,
     TaxeSaisie,
     TiersSaisie,
 } from '@/types';
@@ -27,6 +28,7 @@ const props = defineProps<{
     comptes: CompteCompact[];
     tiers: TiersSaisie[];
     taxes: TaxeSaisie[];
+    projets?: ProjetSaisie[];
     creation?: boolean;
 }>();
 
@@ -40,6 +42,8 @@ const ligneVide = (compte_id: number | null = null): LigneSaisie => ({
     tiers_id: null,
     taxe_id: null,
     base_taxe: '',
+    projet_id: null,
+    ligne_budgetaire_id: null,
     libelle: '',
     debit: '',
     credit: '',
@@ -141,6 +145,40 @@ const totalCredit = computed(() =>
 );
 const ecart = computed(() => totalDebit.value - totalCredit.value);
 const equilibree = computed(() => ecart.value === 0 && totalDebit.value > 0);
+
+/* ---------- Projets ---------- */
+
+const optionsImputation = computed(() =>
+    (props.projets ?? []).flatMap((p) => [
+        { value: `p${p.id}`, label: `${p.code} · ${p.intitule}` },
+        ...p.lignes.map((l) => ({
+            value: `l${l.id}`,
+            label: `${p.code} / ${l.code} · ${l.libelle}`,
+        })),
+    ]),
+);
+
+function imputation(ligne: LigneSaisie) {
+    if (ligne.ligne_budgetaire_id) {
+        return `l${ligne.ligne_budgetaire_id}`;
+    }
+
+    return ligne.projet_id ? `p${ligne.projet_id}` : '';
+}
+
+function imputer(ligne: LigneSaisie, valeur: string) {
+    const id = Number(valeur.slice(1));
+
+    if (valeur.startsWith('l')) {
+        ligne.ligne_budgetaire_id = id;
+        ligne.projet_id =
+            (props.projets ?? []).find((p) => p.lignes.some((l) => l.id === id))
+                ?.id ?? null;
+    } else {
+        ligne.ligne_budgetaire_id = null;
+        ligne.projet_id = valeur ? id : null;
+    }
+}
 
 /* ---------- TVA ---------- */
 
@@ -448,6 +486,22 @@ function enregistrer(apres = '') {
                         class="col-span-2 md:col-span-1"
                         :message="erreurLigne(i, 'debit')"
                     />
+                </div>
+
+                <div
+                    v-if="optionsImputation.length"
+                    class="grid gap-1 md:col-span-4 md:col-start-1 md:row-start-2"
+                >
+                    <Label :for="`projet-${i}`" class="sr-only">Projet</Label>
+                    <NativeSelect
+                        :id="`projet-${i}`"
+                        :model-value="imputation(ligne)"
+                        :options="optionsImputation"
+                        placeholder="Projet / ligne budgétaire (facultatif)"
+                        class="h-8 text-sm"
+                        @update:model-value="(v) => imputer(ligne, v)"
+                    />
+                    <InputError :message="erreurLigne(i, 'projet_id')" />
                 </div>
 
                 <div class="flex items-center justify-end gap-1">
