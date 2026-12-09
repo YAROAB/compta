@@ -38,8 +38,8 @@ const organisation = computed(() => page.props.organisation);
 const aVenir = [
     {
         icon: FileSpreadsheet,
-        titre: 'États financiers',
-        texte: 'Bilan, compte de résultat et TFT SYSCOHADA.',
+        titre: 'TFT et notes annexes',
+        texte: 'Tableau des flux de trésorerie SYSCOHADA.',
     },
     {
         icon: Receipt,
