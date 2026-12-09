@@ -41,6 +41,10 @@ class EcritureRequest extends FormRequest
             'date' => ['required', 'date_format:Y-m-d'],
             'reference' => ['nullable', 'string', 'max:50'],
             'libelle' => ['required', 'string', 'max:255'],
+            'piece_id' => [
+                'nullable',
+                Rule::exists('pieces_justificatives', 'id')->where('organisation_id', $organisation->id)->whereNull('ecriture_id'),
+            ],
             'lignes' => ['required', 'array', 'min:2', 'max:'.self::LIGNES_MAX],
             'lignes.*.compte_id' => [
                 'required',

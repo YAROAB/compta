@@ -30,6 +30,7 @@ const props = defineProps<{
     taxes: TaxeSaisie[];
     projets?: ProjetSaisie[];
     creation?: boolean;
+    pieceId?: number | null;
 }>();
 
 let compteur = 0;
@@ -71,6 +72,7 @@ function lignesInitiales(): LigneSaisie[] {
 const form = useForm({
     ...props.valeurs,
     lignes: lignesInitiales(),
+    piece_id: props.pieceId ?? null,
     apres: '',
 });
 
@@ -350,6 +352,7 @@ function enregistrer(apres = '') {
             if (apres === 'nouvelle') {
                 form.reset();
                 form.lignes = lignesInitiales();
+                form.piece_id = null;
             }
         },
     });

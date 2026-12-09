@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\ContrePasserEcriture;
 use App\Actions\Comptabilite\EnregistrerEcriture;
+use App\Actions\Comptabilite\ProposerEcriture;
 use App\Actions\Comptabilite\ValiderEcriture;
 use App\Enums\StatutPiece;
 use App\Http\Controllers\Controller;
@@ -78,7 +79,7 @@ class EcritureController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request, ProposerEcriture $proposer): Response
     {
         $organisation = $this->organisation($request);
         Gate::authorize('saisir', $organisation);
@@ -86,15 +87,27 @@ class EcritureController extends Controller
         $journal = $organisation->journaux()->where('actif', true)->find((int) $request->query('journal'))
             ?? $organisation->journaux()->where('actif', true)->orderBy('code')->first();
 
+        $piece = $request->filled('piece')
+            ? $organisation->pieces()->whereNull('ecriture_id')->findOrFail((int) $request->query('piece'))
+            : null;
+        $proposition = $piece ? $proposer->handle($organisation, $piece->analyse ?? []) : null;
+
         return Inertia::render('ecritures/Create', [
             ...$this->options($organisation),
-            'valeurs' => [
+            'valeurs' => $proposition['valeurs'] ?? [
                 'journal_id' => $journal?->id,
                 'date' => (string) $request->query('date', today()->toDateString()),
                 'reference' => '',
                 'libelle' => '',
                 'lignes' => [],
             ],
+            'piece' => $piece ? [
+                'id' => $piece->id,
+                'nom' => $piece->nom_original,
+                'image' => str_starts_with($piece->mime, 'image/'),
+                'url' => route('pieces.fichier', $piece),
+                'remarques' => $proposition['remarques'],
+            ] : null,
         ]);
     }
 
@@ -104,6 +117,10 @@ class EcritureController extends Controller
         Gate::authorize('saisir', $organisation);
 
         $ecriture = $enregistrer->handle($organisation, $request->user(), $this->entete($request), $request->lignes());
+
+        if ($request->filled('piece_id')) {
+            $organisation->pieces()->whereKey((int) $request->validated('piece_id'))->update(['ecriture_id' => $ecriture->id]);
+        }
 
         if ($request->input('apres') === 'nouvelle') {
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Écriture enregistrée au brouillard.']);
@@ -152,6 +169,8 @@ class EcritureController extends Controller
                 'auteur' => $ecriture->auteur?->name,
                 'validateur' => $ecriture->validateur?->name,
                 'validee_le' => $ecriture->validee_le?->toIso8601String(),
+                'pieces' => $organisation->pieces()->where('ecriture_id', $ecriture->id)->get(['id', 'nom_original'])
+                    ->map(fn ($p) => ['nom' => $p->nom_original, 'url' => route('pieces.fichier', $p->id)]),
                 'contrepassation' => $ecriture->contrepassation ? [
                     'id' => $ecriture->contrepassation->id,
                     'numero' => $ecriture->contrepassation->numeroComplet(),

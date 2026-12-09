@@ -9,6 +9,7 @@ use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
+use App\Http\Controllers\Comptabilite\PieceController;
 use App\Http\Controllers\Comptabilite\ProjetController;
 use App\Http\Controllers\Comptabilite\TiersController;
 use App\Http\Controllers\Comptabilite\TvaController;
@@ -52,6 +53,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('journaux', [JournalController::class, 'store'])->name('journaux.store');
         Route::put('journaux/{journal}', [JournalController::class, 'update'])->name('journaux.update');
         Route::delete('journaux/{journal}', [JournalController::class, 'destroy'])->name('journaux.destroy');
+
+        Route::get('pieces/create', [PieceController::class, 'create'])->name('pieces.create');
+        Route::post('pieces', [PieceController::class, 'store'])->name('pieces.store');
+        Route::get('pieces/{piece}/fichier', [PieceController::class, 'fichier'])->name('pieces.fichier');
 
         Route::get('ecritures', [EcritureController::class, 'index'])->name('ecritures.index');
         Route::get('ecritures/create', [EcritureController::class, 'create'])->name('ecritures.create');

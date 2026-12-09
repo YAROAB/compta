@@ -56,6 +56,7 @@ const props = defineProps<{
         validee_le: string | null;
         contrepassation: Lien | null;
         contrepassation_de: Lien | null;
+        pieces: { nom: string; url: string }[];
         lignes: Ligne[];
     };
     peutModifier: boolean;
@@ -164,6 +165,18 @@ const dateValidation = computed(() =>
                 {{ ecriture.contrepassation.numero ?? 'au brouillard' }}
             </Link>
             .
+        </p>
+        <p
+            v-if="ecriture.pieces.length"
+            class="rounded-xl border bg-muted/50 p-3 text-sm"
+        >
+            Pièce justificative :
+            <template v-for="(p, i) in ecriture.pieces" :key="p.url">
+                <span v-if="i > 0">, </span>
+                <a :href="p.url" target="_blank" class="font-medium underline">
+                    {{ p.nom }}
+                </a>
+            </template>
         </p>
 
         <InputError :message="erreurs.ecriture" />
