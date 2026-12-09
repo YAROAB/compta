@@ -131,12 +131,4 @@ class EtatsFinanciersTest extends TestCase
 
         $this->assertSame([], $orphelins);
     }
-
-    public function test_une_organisation_sycebnl_n_a_pas_encore_ses_etats(): void
-    {
-        $this->organisation->update(['referentiel' => 'sycebnl']);
-
-        $this->actingAs($this->user)->get(route('etats.index'))
-            ->assertInertia(fn ($page) => $page->where('syscohada', false)->where('etats', null));
-    }
 }

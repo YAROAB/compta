@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
-use App\Enums\Referentiel;
 use App\Etats\EtatsFinanciers;
 use App\Http\Controllers\Controller;
 use App\Models\Exercice;
@@ -21,11 +20,9 @@ class EtatsController extends Controller
     {
         $organisation = $request->user()->currentOrganisation;
         $periode = PeriodeConsultation::depuis($request, $organisation);
-        $syscohada = $organisation->referentiel === Referentiel::Syscohada;
-
-        $n = $periode && $syscohada ? $this->etats->handle($periode) : null;
+        $n = $periode ? $this->etats->handle($periode) : null;
         $precedent = $periode ? $this->precedent($organisation, $periode->exercice) : null;
-        $n1 = $precedent && $syscohada ? $this->etats->handle(new PeriodeConsultation(
+        $n1 = $precedent ? $this->etats->handle(new PeriodeConsultation(
             $precedent,
             CarbonImmutable::parse($precedent->date_debut),
             CarbonImmutable::parse($precedent->date_fin),
@@ -33,7 +30,7 @@ class EtatsController extends Controller
         )) : null;
 
         return Inertia::render('etats/Index', [
-            'syscohada' => $syscohada,
+            'referentiel' => $organisation->referentiel->value,
             'exercices' => $organisation->exercices()->get()->map(fn (Exercice $e) => [
                 'value' => (string) $e->id,
                 'label' => $e->libelle,

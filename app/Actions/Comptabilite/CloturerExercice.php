@@ -2,6 +2,7 @@
 
 namespace App\Actions\Comptabilite;
 
+use App\Enums\Referentiel;
 use App\Enums\StatutExercice;
 use App\Enums\StatutPeriode;
 use App\Enums\StatutPiece;
@@ -19,14 +20,23 @@ use Illuminate\Validation\ValidationException;
 /**
  * Clôture définitive d'un exercice : reprise des soldes de bilan (classes 1
  * à 5, détaillés par tiers) en à-nouveaux validés au premier jour de
- * l'exercice suivant, résultat porté en 1301 (bénéfice) ou 1309 (perte) en
- * attendant son affectation, puis verrouillage de tous les mois.
+ * l'exercice suivant, résultat porté en instance d'affectation (1301 ou
+ * 1309 en SYSCOHADA, 128 en SYCEBNL), puis verrouillage de tous les mois.
  */
 class CloturerExercice
 {
-    public const COMPTE_BENEFICE = '1301';
-
-    public const COMPTE_PERTE = '1309';
+    /**
+     * Comptes du résultat en instance d'affectation : [bénéfice, perte].
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function comptesResultat(Referentiel $referentiel): array
+    {
+        return match ($referentiel) {
+            Referentiel::Syscohada => ['1301', '1309'],
+            Referentiel::Sycebnl => ['128', '128'],
+        };
+    }
 
     public function __construct(
         private CreerExercice $creerExercice,
@@ -52,8 +62,9 @@ class CloturerExercice
             ->where('statut', StatutExercice::Ouvert)->pluck('libelle');
 
         $journal = $this->journalANouveaux($exercice);
+        $numerosResultat = array_unique(self::comptesResultat($organisation->referentiel));
         $comptesResultat = $organisation->comptes()->where('regroupement', false)
-            ->whereIn('numero', [self::COMPTE_BENEFICE, self::COMPTE_PERTE])->count();
+            ->whereIn('numero', $numerosResultat)->count();
 
         $anSuivant = $suivant && $journal
             ? $organisation->ecritures()->where('exercice_id', $suivant->id)->where('journal_id', $journal)->count()
@@ -78,7 +89,7 @@ class CloturerExercice
                 $controle('Aucune écriture au brouillard', $brouillard === 0, true,
                     $brouillard ? "{$brouillard} écriture(s) à valider ou supprimer" : null),
                 $controle('Journal des à-nouveaux disponible', $journal !== null),
-                $controle('Comptes 1301 et 1309 ouverts à la saisie', $comptesResultat === 2),
+                $controle('Compte'.(count($numerosResultat) > 1 ? 's ' : ' ').implode(' et ', $numerosResultat).' ouvert'.(count($numerosResultat) > 1 ? 's' : '').' à la saisie', $comptesResultat === count($numerosResultat)),
                 $controle("Pas d'à-nouveaux déjà saisis sur l'exercice suivant", $anSuivant === 0, true,
                     $anSuivant ? "{$anSuivant} écriture(s) dans le journal des à-nouveaux de {$suivant?->libelle}" : null),
                 $controle("Premier mois de l'exercice suivant ouvert", $premierMoisOuvert),
@@ -119,7 +130,8 @@ class CloturerExercice
             $resultat = $this->resultat($exercice);
 
             if ($resultat !== 0) {
-                $compte = $resultat > 0 ? self::COMPTE_BENEFICE : self::COMPTE_PERTE;
+                [$benefice, $perte] = self::comptesResultat($organisation->referentiel);
+                $compte = $resultat > 0 ? $benefice : $perte;
                 $lignes[] = [
                     'compte_id' => $organisation->comptes()->where('numero', $compte)->value('id'),
                     'tiers_id' => null,

@@ -2,6 +2,7 @@
 
 namespace App\Etats;
 
+use App\Enums\Referentiel;
 use App\Queries\Mouvements;
 use App\Queries\PeriodeConsultation;
 use Illuminate\Support\Collection;
@@ -24,13 +25,15 @@ class EtatsFinanciers
      */
     public function handle(PeriodeConsultation $periode): array
     {
+        $table = self::table($periode->exercice->organisation->referentiel);
+
         /** @var Collection<int, array{numero: string, libelle: string, solde: int}> $soldes */
         $soldes = $this->mouvements->balance($periode)
             ->filter(fn (array $c) => $c['solde'] !== 0)
             ->map(fn (array $c) => ['numero' => $c['numero'], 'libelle' => $c['libelle'], 'solde' => $c['solde']])
             ->values();
 
-        $cibles = $this->cibles();
+        $cibles = $this->cibles($table);
         $brut = [];
         $amort = [];
         $nonClasses = [];
@@ -59,30 +62,42 @@ class EtatsFinanciers
             }
         }
 
-        $resultat = $this->totaliser(TablePassageSyscohada::resultat(), $brut, []);
+        $resultat = $this->totaliser($table::resultat(), $brut, []);
         $net = collect($resultat)->firstWhere('ref', 'XI')['net'];
 
         // Avant affectation, le résultat de l'exercice vient s'ajouter au compte 13.
         $brut['CJ'] = ($brut['CJ'] ?? 0) + $net;
 
         return [
-            'actif' => $this->totaliser(TablePassageSyscohada::actif(), $brut, $amort),
-            'passif' => $this->totaliser(TablePassageSyscohada::passif(), $brut, []),
+            'actif' => $this->totaliser($table::actif(), $brut, $amort),
+            'passif' => $this->totaliser($table::passif(), $brut, []),
             'resultat' => $resultat,
             'non_classes' => $nonClasses,
         ];
     }
 
     /**
+     * @return class-string<TablePassageSyscohada|TablePassageSycebnl>
+     */
+    public static function table(Referentiel $referentiel): string
+    {
+        return match ($referentiel) {
+            Referentiel::Syscohada => TablePassageSyscohada::class,
+            Referentiel::Sycebnl => TablePassageSycebnl::class,
+        };
+    }
+
+    /**
      * Préfixes de chaque poste : [préfixe, état, ref, type, sens].
      *
+     * @param  class-string<TablePassageSyscohada|TablePassageSycebnl>  $table
      * @return list<array{0: string, 1: string, 2: string, 3: string, 4: string|null}>
      */
-    private function cibles(): array
+    private function cibles(string $table = TablePassageSyscohada::class): array
     {
         $cibles = [];
 
-        foreach (['actif' => TablePassageSyscohada::actif(), 'passif' => TablePassageSyscohada::passif(), 'resultat' => TablePassageSyscohada::resultat()] as $etat => $postes) {
+        foreach (['actif' => $table::actif(), 'passif' => $table::passif(), 'resultat' => $table::resultat()] as $etat => $postes) {
             foreach ($postes as $p) {
                 foreach ($p['comptes'] ?? [] as $prefixe) {
                     $cibles[] = [$prefixe, $etat, $p['ref'], $p['nature'] ?? 'brut', $p['sens'] ?? null];
