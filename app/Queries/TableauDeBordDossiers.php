@@ -37,7 +37,11 @@ class TableauDeBordDossiers
     {
         $aujourdhui ??= CarbonImmutable::today();
 
-        $organisations = $user->organisations()->orderBy('nom')->get();
+        // Un client du cabinet ne voit pas la comptabilité de ses dossiers.
+        $organisations = $user->organisations()
+            ->wherePivot('role', '!=', RoleOrganisation::Client->value)
+            ->orderBy('nom')
+            ->get();
         $ids = $organisations->modelKeys();
 
         if ($ids === []) {

@@ -17,6 +17,8 @@ import {
     FolderKanban,
     Upload,
     Wallet,
+    Inbox,
+    UserPlus,
     ShieldCheck,
     Smartphone,
 } from '@lucide/vue';
@@ -35,10 +37,13 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
+import { index as accesClients } from '@/routes/acces-clients';
 import { index as audit } from '@/routes/audit';
 import { index as comptes } from '@/routes/comptes';
+import { index as depot } from '@/routes/depot';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as etats } from '@/routes/etats';
+import { index as pieces } from '@/routes/pieces';
 import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
 import { index as imports } from '@/routes/imports';
@@ -52,10 +57,12 @@ import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
 
 const page = usePage();
+const role = computed(() => page.props.organisation?.role ?? null);
 
-const elements: NavItem[] = [
+const navComptable: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
     { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
     { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
@@ -73,18 +80,30 @@ const elements: NavItem[] = [
     { title: 'Organisations', href: organisations(), icon: Building2 },
 ];
 
-// Piste d'audit : administrateur, comptable et auditeur.
-const mainNavItems = computed<NavItem[]>(() =>
-    ['admin', 'comptable', 'auditeur'].includes(
-        page.props.organisation?.role ?? '',
-    )
+const mainNavItems = computed<NavItem[]>(() => {
+    if (role.value === 'client') {
+        return [
+            { title: 'Mes pièces', href: depot(), icon: Inbox },
+            { title: 'Organisations', href: organisations(), icon: Building2 },
+        ];
+    }
+
+    // Piste d'audit : administrateur, comptable et auditeur.
+    const items = ['admin', 'comptable', 'auditeur'].includes(role.value ?? '')
         ? [
-              ...elements.slice(0, -1),
+              ...navComptable.slice(0, -1),
               { title: "Piste d'audit", href: audit(), icon: ShieldCheck },
-              ...elements.slice(-1),
+              ...navComptable.slice(-1),
           ]
-        : elements,
-);
+        : navComptable;
+
+    return role.value === 'admin'
+        ? [
+              ...items,
+              { title: 'Accès clients', href: accesClients(), icon: UserPlus },
+          ]
+        : items;
+});
 </script>
 
 <template>
@@ -93,7 +112,7 @@ const mainNavItems = computed<NavItem[]>(() =>
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
+                        <Link :href="role === 'client' ? depot() : dashboard()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>
