@@ -3,6 +3,7 @@
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
+use App\Http\Controllers\Comptabilite\DossierController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
@@ -26,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('organisations/{organisation}/edit', [OrganisationController::class, 'edit'])->name('organisations.edit');
     Route::put('organisations/{organisation}', [OrganisationController::class, 'update'])->name('organisations.update');
     Route::post('organisations/{organisation}/switch', [OrganisationController::class, 'switch'])->name('organisations.switch');
+    Route::get('dossiers', DossierController::class)->name('dossiers.index');
 
     Route::middleware(EnsureOrganisationSelected::class)->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
