@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Lock, LockOpen } from '@lucide/vue';
+import { computed } from 'vue';
+import ExerciceController from '@/actions/App/Http/Controllers/Comptabilite/ExerciceController';
 import Heading from '@/components/Heading.vue';
+import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { formatDate, formatMois } from '@/lib/format';
+import { index as ecritures } from '@/routes/ecritures';
 import { index } from '@/routes/exercices';
 import type { Exercice, Periode } from '@/types';
 
@@ -15,8 +20,22 @@ defineOptions({
 
 defineProps<{
     exercice: Exercice;
-    periodes: Periode[];
+    periodes: (Periode & { nombre_brouillard: number })[];
+    peutVerrouiller: boolean;
 }>();
+
+const page = usePage();
+const erreur = computed(
+    () => (page.props.errors as Record<string, string>).periode,
+);
+
+function basculer(periode: Periode) {
+    router.post(
+        ExerciceController.basculerPeriode(periode.id).url,
+        {},
+        { preserveScroll: true },
+    );
+}
 </script>
 
 <template>
@@ -27,6 +46,8 @@ defineProps<{
             :title="`Exercice ${exercice.libelle}`"
             :description="`Du ${formatDate(exercice.date_debut)} au ${formatDate(exercice.date_fin)} · ${exercice.statut_label}`"
         />
+
+        <InputError :message="erreur" class="mb-3" />
 
         <ul class="divide-y rounded-xl border">
             <li
@@ -47,8 +68,38 @@ defineProps<{
                         {{ formatDate(p.date_debut) }} au
                         {{ formatDate(p.date_fin) }}
                     </p>
+                    <Link
+                        v-if="p.nombre_brouillard"
+                        :href="
+                            ecritures({
+                                query: {
+                                    exercice: exercice.id,
+                                    statut: 'brouillard',
+                                },
+                            })
+                        "
+                        class="text-sm text-amber-700 underline dark:text-amber-300"
+                    >
+                        {{ p.nombre_brouillard }} au brouillard
+                    </Link>
                 </div>
+                <Button
+                    v-if="peutVerrouiller"
+                    variant="outline"
+                    size="sm"
+                    :title="
+                        p.statut === 'ouverte'
+                            ? 'Verrouiller le mois'
+                            : 'Rouvrir le mois'
+                    "
+                    @click="basculer(p)"
+                >
+                    <LockOpen v-if="p.statut === 'ouverte'" />
+                    <Lock v-else />
+                    {{ p.statut_label }}
+                </Button>
                 <Badge
+                    v-else
                     :variant="p.statut === 'ouverte' ? 'outline' : 'secondary'"
                 >
                     <LockOpen v-if="p.statut === 'ouverte'" class="size-3" />

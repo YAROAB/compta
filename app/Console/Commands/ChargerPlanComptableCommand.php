@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Comptabilite\ChargerPlanComptable;
+use App\Actions\Comptabilite\CreerJournauxParDefaut;
 use App\Models\Organisation;
 use Illuminate\Console\Command;
 
@@ -10,9 +11,9 @@ class ChargerPlanComptableCommand extends Command
 {
     protected $signature = 'compta:charger-plan {organisation? : Identifiant de l\'organisation (toutes par défaut)}';
 
-    protected $description = 'Charge le plan de comptes de référence des organisations qui n\'en ont pas encore';
+    protected $description = 'Charge le plan de comptes de référence et les journaux usuels des organisations qui n\'en ont pas encore';
 
-    public function handle(ChargerPlanComptable $charger): int
+    public function handle(ChargerPlanComptable $charger, CreerJournauxParDefaut $journaux): int
     {
         $organisations = $this->argument('organisation')
             ? Organisation::whereKey($this->argument('organisation'))->get()
@@ -20,7 +21,8 @@ class ChargerPlanComptableCommand extends Command
 
         foreach ($organisations as $organisation) {
             $nombre = $charger->handle($organisation);
-            $this->line("{$organisation->nom} : {$nombre} comptes chargés.");
+            $nombreJournaux = $journaux->handle($organisation);
+            $this->line("{$organisation->nom} : {$nombre} comptes et {$nombreJournaux} journaux créés.");
         }
 
         return self::SUCCESS;

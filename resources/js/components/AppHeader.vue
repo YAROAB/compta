@@ -8,6 +8,8 @@ import {
     Menu,
     Search,
     Users,
+    Library,
+    NotebookPen,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -45,7 +47,9 @@ import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as comptes } from '@/routes/comptes';
+import { index as ecritures } from '@/routes/ecritures';
 import { index as exercices } from '@/routes/exercices';
+import { index as journaux } from '@/routes/journaux';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { BreadcrumbItem, NavItem } from '@/types';
@@ -67,6 +71,8 @@ const activeItemStyles =
 
 const mainNavItems: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
+    { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Journaux', href: journaux(), icon: Library },
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },
     { title: 'Exercices', href: exercices(), icon: CalendarRange },

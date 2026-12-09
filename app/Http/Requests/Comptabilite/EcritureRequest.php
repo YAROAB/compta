@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Http\Requests\Comptabilite;
+
+use App\Models\Organisation;
+use App\Support\Montant;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+class EcritureRequest extends FormRequest
+{
+    public const LIGNES_MAX = 200;
+
+    protected function prepareForValidation(): void
+    {
+        // Les lignes entièrement vides (fin de formulaire) sont ignorées.
+        $lignes = collect((array) $this->input('lignes', []))
+            ->filter(fn ($l) => is_array($l) && collect($l)->only(['compte_id', 'debit', 'credit'])->filter(fn ($v) => $v !== null && $v !== '')->isNotEmpty())
+            ->values()
+            ->all();
+
+        $this->merge(['lignes' => $lignes]);
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        $organisation = $this->organisation();
+
+        return [
+            'journal_id' => [
+                'required',
+                Rule::exists('journaux', 'id')->where('organisation_id', $organisation->id)->where('actif', true),
+            ],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'reference' => ['nullable', 'string', 'max:50'],
+            'libelle' => ['required', 'string', 'max:255'],
+            'lignes' => ['required', 'array', 'min:2', 'max:'.self::LIGNES_MAX],
+            'lignes.*.compte_id' => [
+                'required',
+                Rule::exists('comptes', 'id')
+                    ->where('organisation_id', $organisation->id)
+                    ->where('regroupement', false)
+                    ->where('actif', true),
+            ],
+            'lignes.*.tiers_id' => [
+                'nullable',
+                Rule::exists('tiers', 'id')->where('organisation_id', $organisation->id)->where('actif', true),
+            ],
+            'lignes.*.libelle' => ['nullable', 'string', 'max:255'],
+            'lignes.*.debit' => ['nullable'],
+            'lignes.*.credit' => ['nullable'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'lignes.required' => 'Saisissez au moins deux lignes.',
+            'lignes.min' => 'Saisissez au moins deux lignes.',
+            'lignes.*.compte_id.required' => 'Choisissez un compte.',
+            'lignes.*.compte_id.exists' => 'Ce compte n\'est pas ouvert à la saisie.',
+            'lignes.*.tiers_id.exists' => 'Ce tiers est introuvable ou inactif.',
+            'journal_id.exists' => 'Ce journal est introuvable ou inactif.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return ['journal_id' => 'journal', 'reference' => 'référence', 'libelle' => 'libellé'];
+    }
+
+    /**
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                $debit = 0;
+                $credit = 0;
+
+                foreach ((array) $this->input('lignes', []) as $i => $ligne) {
+                    if (! Montant::estValide($ligne['debit'] ?? null) || ! Montant::estValide($ligne['credit'] ?? null)) {
+                        $validator->errors()->add("lignes.$i.debit", 'Montant invalide (deux décimales au plus).');
+
+                        continue;
+                    }
+
+                    $d = Montant::enCentimes($ligne['debit'] ?? null);
+                    $c = Montant::enCentimes($ligne['credit'] ?? null);
+
+                    if (($d > 0) === ($c > 0)) {
+                        $validator->errors()->add("lignes.$i.debit", 'Un montant au débit ou au crédit, pas les deux.');
+                    }
+
+                    $debit += $d;
+                    $credit += $c;
+                }
+
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $this->verifierTiers($validator);
+
+                if ($debit !== $credit) {
+                    $ecart = number_format(abs($debit - $credit) / 100, 2, ',', ' ');
+                    $validator->errors()->add('lignes', "L'écriture n'est pas équilibrée : écart de {$ecart}.");
+                }
+            },
+        ];
+    }
+
+    /**
+     * Un tiers ne se saisit que sur son compte collectif.
+     */
+    private function verifierTiers(Validator $validator): void
+    {
+        $lignes = collect((array) $this->input('lignes', []));
+        $comptesDesTiers = $this->organisation()->tiers()
+            ->whereIn('id', $lignes->pluck('tiers_id')->filter())
+            ->pluck('compte_id', 'id');
+
+        foreach ($lignes as $i => $ligne) {
+            $tiers = $ligne['tiers_id'] ?? null;
+
+            if ($tiers && (int) $comptesDesTiers->get((int) $tiers) !== (int) $ligne['compte_id']) {
+                $validator->errors()->add("lignes.$i.tiers_id", 'Ce tiers est rattaché à un autre compte collectif.');
+            }
+        }
+    }
+
+    public function dateEcriture(): Carbon
+    {
+        return Carbon::createFromFormat('Y-m-d', (string) $this->input('date'))->startOfDay();
+    }
+
+    /**
+     * Lignes normalisées, montants en centimes.
+     *
+     * @return list<array{compte_id: int, tiers_id: int|null, libelle: string|null, debit: int, credit: int}>
+     */
+    public function lignes(): array
+    {
+        return array_map(fn (array $l) => [
+            'compte_id' => (int) $l['compte_id'],
+            'tiers_id' => isset($l['tiers_id']) && $l['tiers_id'] !== '' ? (int) $l['tiers_id'] : null,
+            'libelle' => isset($l['libelle']) && trim((string) $l['libelle']) !== '' ? trim((string) $l['libelle']) : null,
+            'debit' => Montant::enCentimes($l['debit'] ?? null),
+            'credit' => Montant::enCentimes($l['credit'] ?? null),
+        ], array_values((array) $this->validated('lignes')));
+    }
+
+    private function organisation(): Organisation
+    {
+        return $this->user()->currentOrganisation;
+    }
+}

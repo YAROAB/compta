@@ -6,6 +6,8 @@ import {
     CalendarRange,
     LayoutGrid,
     Users,
+    Library,
+    NotebookPen,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -22,13 +24,17 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as comptes } from '@/routes/comptes';
+import { index as ecritures } from '@/routes/ecritures';
 import { index as exercices } from '@/routes/exercices';
+import { index as journaux } from '@/routes/journaux';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
+    { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Journaux', href: journaux(), icon: Library },
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },
     { title: 'Exercices', href: exercices(), icon: CalendarRange },

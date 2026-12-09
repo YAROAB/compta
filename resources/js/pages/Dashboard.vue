@@ -11,6 +11,7 @@ import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
 import { dashboard } from '@/routes';
+import { create as saisir, index as ecritures } from '@/routes/ecritures';
 import { index as exercices, show } from '@/routes/exercices';
 
 defineOptions({
@@ -27,17 +28,14 @@ defineProps<{
         date_fin: string;
     } | null;
     nombreExercices: number;
+    nombreBrouillard: number;
+    peutSaisir: boolean;
 }>();
 
 const page = usePage();
 const organisation = computed(() => page.props.organisation);
 
 const aVenir = [
-    {
-        icon: NotebookPen,
-        titre: 'Saisie des écritures',
-        texte: 'Journaux, pièces et validation.',
-    },
     {
         icon: FileSpreadsheet,
         titre: 'Grand livre et balance',
@@ -93,6 +91,29 @@ const aVenir = [
                     </Link>
                 </Button>
             </div>
+        </section>
+
+        <section
+            v-if="exerciceEnCours"
+            class="flex items-start gap-3 rounded-xl border p-4"
+        >
+            <NotebookPen class="mt-0.5 size-5 text-muted-foreground" />
+            <div class="flex-1">
+                <p class="font-medium">Écritures</p>
+                <Link
+                    v-if="nombreBrouillard"
+                    :href="ecritures({ query: { statut: 'brouillard' } })"
+                    class="text-sm text-amber-700 underline dark:text-amber-300"
+                >
+                    {{ nombreBrouillard }} au brouillard à valider
+                </Link>
+                <p v-else class="text-sm text-muted-foreground">
+                    Aucun brouillard en attente.
+                </p>
+            </div>
+            <Button v-if="peutSaisir" as-child size="sm">
+                <Link :href="saisir()">Saisir</Link>
+            </Button>
         </section>
 
         <section>

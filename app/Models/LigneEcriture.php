@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Ligne d'une écriture : un montant au débit ou au crédit d'un compte.
+ *
+ * @property int $id
+ * @property int $ecriture_id
+ * @property int $ordre
+ * @property int $compte_id
+ * @property int|null $tiers_id
+ * @property string|null $libelle
+ * @property string $debit
+ * @property string $credit
+ */
+#[Fillable(['ordre', 'compte_id', 'tiers_id', 'libelle', 'debit', 'credit'])]
+class LigneEcriture extends Model
+{
+    protected $table = 'lignes_ecriture';
+
+    protected function casts(): array
+    {
+        return [
+            'debit' => 'decimal:2',
+            'credit' => 'decimal:2',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Ecriture, $this>
+     */
+    public function ecriture(): BelongsTo
+    {
+        return $this->belongsTo(Ecriture::class);
+    }
+
+    /**
+     * @return BelongsTo<Compte, $this>
+     */
+    public function compte(): BelongsTo
+    {
+        return $this->belongsTo(Compte::class);
+    }
+
+    /**
+     * @return BelongsTo<Tiers, $this>
+     */
+    public function tiers(): BelongsTo
+    {
+        return $this->belongsTo(Tiers::class);
+    }
+}

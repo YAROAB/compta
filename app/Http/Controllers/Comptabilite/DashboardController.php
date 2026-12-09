@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
+use App\Enums\StatutPiece;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +27,8 @@ class DashboardController extends Controller
                 'date_fin' => $exercice->date_fin->toDateString(),
             ] : null,
             'nombreExercices' => $organisation->exercices()->count(),
+            'nombreBrouillard' => $organisation->ecritures()->where('statut', StatutPiece::Brouillard)->count(),
+            'peutSaisir' => $request->user()->can('saisir', $organisation),
         ]);
     }
 }
