@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Check, Plus } from '@lucide/vue';
+import { Check, LayoutList, Plus } from '@lucide/vue';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { index as dossiers } from '@/routes/dossiers';
 import { create, edit, index, switchMethod } from '@/routes/organisations';
 
 defineOptions({
@@ -41,9 +42,19 @@ function choisir(id: number) {
                 title="Organisations"
                 description="Choisissez l'organisation sur laquelle travailler."
             />
-            <Button as-child size="sm">
-                <Link :href="create()"><Plus />Nouvelle</Link>
-            </Button>
+            <div class="flex flex-wrap justify-end gap-2">
+                <Button
+                    v-if="organisations.length > 1"
+                    as-child
+                    size="sm"
+                    variant="outline"
+                >
+                    <Link :href="dossiers()"><LayoutList />Dossiers</Link>
+                </Button>
+                <Button as-child size="sm">
+                    <Link :href="create()"><Plus />Nouvelle</Link>
+                </Button>
+            </div>
         </div>
 
         <ul class="divide-y rounded-xl border">

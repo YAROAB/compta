@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\Lettrer;
+use App\Enums\ActionAudit;
 use App\Enums\StatutPiece;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Models\Compte;
 use App\Models\LigneEcriture;
@@ -18,6 +20,8 @@ use Inertia\Response;
 
 class LettrageController extends Controller
 {
+    use TraceLesActions;
+
     public const LIGNES_MAX = 500;
 
     public function index(Request $request): Response
@@ -73,7 +77,10 @@ class LettrageController extends Controller
         Gate::authorize('saisir', $organisation);
         $request->validate(['lignes' => ['required', 'array', 'min:2', 'max:'.self::LIGNES_MAX], 'lignes.*' => ['integer']]);
 
-        $code = $lettrer->handle($organisation, array_map('intval', $request->input('lignes')));
+        $lignes = array_map('intval', $request->input('lignes'));
+        $code = $lettrer->handle($organisation, $lignes);
+        $compte = LigneEcriture::with('compte:id,numero')->find($lignes[0])?->compte;
+        $this->tracer($request, ActionAudit::Lettrage, "Lettrage {$code} sur le compte {$compte?->numero} (".count($lignes).' lignes)', $compte, ['code' => $code, 'lignes' => $lignes]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Lignes lettrées ({$code})."]);
 
@@ -88,6 +95,7 @@ class LettrageController extends Controller
 
         $nombre = LigneEcriture::where('compte_id', $compte->id)->where('lettrage', $code)
             ->update(['lettrage' => null, 'lettree_le' => null]);
+        $this->tracer($request, ActionAudit::Delettrage, "Délettrage {$code} sur le compte {$compte->numero} ({$nombre} lignes)", $compte, ['code' => $code]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Lettrage {$code} supprimé ({$nombre} lignes)."]);
 

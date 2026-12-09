@@ -10,6 +10,7 @@ export type OrganisationCourante = {
     referentiel: 'syscohada' | 'sycebnl';
     referentiel_label: string;
     devise: string;
+    role: string | null;
 };
 
 export type OrganisationResume = {
