@@ -15,6 +15,7 @@ import {
     Receipt,
     FileSpreadsheet,
     FolderKanban,
+    Upload,
     Wallet,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -36,6 +37,7 @@ import { index as ecritures } from '@/routes/ecritures';
 import { index as etats } from '@/routes/etats';
 import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
+import { index as imports } from '@/routes/imports';
 import { index as journaux } from '@/routes/journaux';
 import { index as lettrage } from '@/routes/lettrage';
 import { index as rapprochement } from '@/routes/rapprochement';
@@ -59,6 +61,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },
     { title: 'Exercices', href: exercices(), icon: CalendarRange },
+    { title: 'Import Excel', href: imports(), icon: Upload },
     { title: 'Organisations', href: organisations(), icon: Building2 },
 ];
 </script>
