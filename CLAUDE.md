@@ -51,7 +51,7 @@ Pièges connus :
 | `app/Queries`                       | Lectures : `Mouvements` (balance, lignes), `PeriodeConsultation` (filtres exercice/dates/brouillard), TVA, projets… |
 | `app/Etats`                         | États financiers, tables de passage par référentiel, tableau des flux, notes annexes (`Notes/`)                     |
 | `app/Http/Controllers/Comptabilite` | Contrôleurs minces : valident, autorisent, appellent Actions/Queries, rendent une page Inertia                      |
-| `app/Policies/OrganisationPolicy`   | Droits par rôle : `saisir`, `gererExercices`, `parametrer`                                                          |
+| `app/Policies/OrganisationPolicy`   | Droits par rôle : `saisir`, `gererExercices`, `parametrer`, `deposer` (rôle client : espace de dépôt seul)          |
 | `database/data`                     | Plans de comptes CSV (SYSCOHADA, SYCEBNL) et leur documentation                                                     |
 | `resources/js/pages`                | Pages Vue par domaine (`ecritures`, `consultation`, `etats`, `projets`…)                                            |
 | `tests/Feature/Comptabilite`        | Un fichier de tests par fonctionnalité                                                                              |

@@ -41,4 +41,12 @@ class OrganisationPolicy
     {
         return in_array($user->roleIn($organisation), [RoleOrganisation::Admin, RoleOrganisation::Comptable], true);
     }
+
+    /**
+     * Déposer des pièces justificatives (espace client ou saisie).
+     */
+    public function deposer(User $user, Organisation $organisation): bool
+    {
+        return in_array($user->roleIn($organisation), [RoleOrganisation::Admin, RoleOrganisation::Comptable, RoleOrganisation::Client], true);
+    }
 }

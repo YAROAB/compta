@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Comptabilite\AccesClientController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
+use App\Http\Controllers\Comptabilite\DepotController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
@@ -10,11 +12,13 @@ use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\PieceController;
+use App\Http\Controllers\Comptabilite\PieceDeposeeController;
 use App\Http\Controllers\Comptabilite\ProjetController;
 use App\Http\Controllers\Comptabilite\RapprochementController;
 use App\Http\Controllers\Comptabilite\TiersController;
 use App\Http\Controllers\Comptabilite\TvaController;
 use App\Http\Middleware\EnsureOrganisationSelected;
+use App\Http\Middleware\LimiterEspaceClient;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -27,7 +31,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('organisations/{organisation}', [OrganisationController::class, 'update'])->name('organisations.update');
     Route::post('organisations/{organisation}/switch', [OrganisationController::class, 'switch'])->name('organisations.switch');
 
-    Route::middleware(EnsureOrganisationSelected::class)->group(function () {
+    Route::middleware([EnsureOrganisationSelected::class, LimiterEspaceClient::class])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
 
         Route::get('exercices', [ExerciceController::class, 'index'])->name('exercices.index');
@@ -55,6 +59,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('journaux/{journal}', [JournalController::class, 'update'])->name('journaux.update');
         Route::delete('journaux/{journal}', [JournalController::class, 'destroy'])->name('journaux.destroy');
 
+        Route::get('depot', [DepotController::class, 'index'])->name('depot.index');
+        Route::post('depot', [DepotController::class, 'store'])->name('depot.store');
+        Route::get('depot/{piece}/fichier', [DepotController::class, 'fichier'])->name('depot.fichier');
+        Route::get('acces-clients', [AccesClientController::class, 'index'])->name('acces-clients.index');
+        Route::post('acces-clients', [AccesClientController::class, 'store'])->name('acces-clients.store');
+        Route::delete('acces-clients/{user}', [AccesClientController::class, 'destroy'])->name('acces-clients.destroy');
+
+        Route::get('pieces', [PieceDeposeeController::class, 'index'])->name('pieces.index');
+        Route::post('pieces/{piece}/ecarter', [PieceDeposeeController::class, 'ecarter'])->name('pieces.ecarter');
         Route::get('pieces/create', [PieceController::class, 'create'])->name('pieces.create');
         Route::post('pieces', [PieceController::class, 'store'])->name('pieces.store');
         Route::get('pieces/{piece}/fichier', [PieceController::class, 'fichier'])->name('pieces.fichier');
