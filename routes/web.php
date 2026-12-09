@@ -8,6 +8,7 @@ use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
+use App\Http\Controllers\Comptabilite\MobileMoneyController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\PieceController;
 use App\Http\Controllers\Comptabilite\ProjetController;
@@ -97,6 +98,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
 
+        Route::get('releves/mobile-money', [MobileMoneyController::class, 'index'])->name('releves.mobile-money');
+        Route::post('releves/mobile-money', [MobileMoneyController::class, 'store'])->name('releves.mobile-money.store');
+        Route::post('releves/mobile-money/comptabiliser', [MobileMoneyController::class, 'comptabiliser'])->name('releves.mobile-money.comptabiliser');
         Route::get('rapprochement', [RapprochementController::class, 'index'])->name('rapprochement.index');
         Route::post('rapprochement', [RapprochementController::class, 'rapprocher'])->name('rapprochement.store');
         Route::post('rapprochement/releves', [RapprochementController::class, 'importer'])->name('rapprochement.importer');
