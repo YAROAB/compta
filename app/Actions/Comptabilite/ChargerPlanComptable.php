@@ -64,8 +64,7 @@ class ChargerPlanComptable
     {
         return match ($referentiel) {
             Referentiel::Syscohada => database_path('data/syscohada_revise.csv'),
-            // Le plan SYCEBNL arrive avec le module associations et ONG.
-            Referentiel::Sycebnl => null,
+            Referentiel::Sycebnl => database_path('data/sycebnl.csv'),
         };
     }
 

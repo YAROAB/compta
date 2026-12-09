@@ -39,12 +39,12 @@ const aVenir = [
     {
         icon: FileSpreadsheet,
         titre: 'TFT et notes annexes',
-        texte: 'Tableau des flux de trésorerie SYSCOHADA.',
+        texte: 'Tableau des flux de trésorerie et annexes.',
     },
     {
         icon: Receipt,
-        titre: 'SYCEBNL',
-        texte: 'Associations, ONG et suivi des projets de développement.',
+        titre: 'Projets de développement',
+        texte: 'Suivi par bailleur, ressources-emplois et exécution budgétaire.',
     },
 ];
 </script>

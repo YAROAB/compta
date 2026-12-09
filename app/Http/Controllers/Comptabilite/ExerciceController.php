@@ -87,6 +87,7 @@ class ExerciceController extends Controller
         return Inertia::render('exercices/Cloture', [
             'exercice' => $this->presenter($exercice),
             'resultat' => $c['resultat'] / 100,
+            'comptesResultat' => CloturerExercice::comptesResultat($organisation->referentiel),
             'suivant' => $c['suivant'] ? $this->presenter($c['suivant']) : null,
             'controles' => $c['controles'],
             'peutCloturer' => $exercice->statut === StatutExercice::Ouvert

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Form, Head, router } from '@inertiajs/vue3';
+import { Form, Head, router, usePage } from '@inertiajs/vue3';
 import { Plus, Search } from '@lucide/vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CompteController from '@/actions/App/Http/Controllers/Comptabilite/CompteController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -72,6 +72,13 @@ function supprimer(compte: Compte) {
         onSuccess: () => (selection.value = null),
     });
 }
+
+const page = usePage();
+const norme = computed(() =>
+    page.props.organisation?.referentiel === 'sycebnl'
+        ? 'SYCEBNL'
+        : 'SYSCOHADA révisé',
+);
 </script>
 
 <template>
@@ -81,7 +88,7 @@ function supprimer(compte: Compte) {
         <div class="flex items-start justify-between gap-4">
             <Heading
                 title="Plan comptable"
-                description="SYSCOHADA révisé. Créez vos sous-comptes pour détailler banques, caisses ou charges."
+                :description="`${norme}. Créez vos sous-comptes pour détailler banques, caisses ou charges.`"
             />
             <Button
                 v-if="peutModifier"

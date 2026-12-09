@@ -29,7 +29,7 @@ type Ligne = {
 };
 
 const props = defineProps<{
-    syscohada: boolean;
+    referentiel: 'syscohada' | 'sycebnl';
     exercices: ExerciceOption[];
     filtres: FiltresPeriode | null;
     exercicePrecedent: string | null;
@@ -40,6 +40,10 @@ const props = defineProps<{
         non_classes: { numero: string; libelle: string; solde: number }[];
     } | null;
 }>();
+
+const norme = computed(() =>
+    props.referentiel === 'sycebnl' ? 'SYCEBNL' : 'SYSCOHADA révisé',
+);
 
 const page = usePage();
 const organisation = computed(() => page.props.organisation);
@@ -106,7 +110,7 @@ const m = (v: number | null) =>
 
     <div class="mx-auto grid w-full max-w-5xl gap-4 p-4">
         <Heading
-            :title="`${titre} · SYSCOHADA révisé`"
+            :title="`${titre} · ${norme}`"
             :description="
                 filtres
                     ? `${organisation?.nom} · exercice arrêté au ${formatDate(filtres.au)}${filtres.brouillard ? ' · provisoire' : ''}`
@@ -114,15 +118,7 @@ const m = (v: number | null) =>
             "
         />
 
-        <p
-            v-if="!syscohada"
-            class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
-        >
-            Les états financiers SYCEBNL arrivent avec le module associations et
-            ONG.
-        </p>
-
-        <template v-else-if="filtres && etats">
+        <template v-if="filtres && etats">
             <div class="grid gap-2 print:hidden">
                 <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
                     <NativeSelect
@@ -270,10 +266,14 @@ const m = (v: number | null) =>
             </table>
 
             <p class="text-xs text-muted-foreground print:hidden">
-                Système normal. Le résultat en cours est porté en CJ tant que
-                l'exercice n'est pas clôturé. Table de passage à faire valider
-                par un expert-comptable. Le tableau des flux de trésorerie et
-                les notes annexes viendront ensuite.
+                Système normal{{
+                    referentiel === 'sycebnl'
+                        ? ' (références de postes indicatives)'
+                        : ''
+                }}. Le résultat en cours est porté en CJ tant que l'exercice
+                n'est pas clôturé. Table de passage à faire valider par un
+                expert-comptable. Le tableau des flux de trésorerie et les notes
+                annexes viendront ensuite.
             </p>
         </template>
     </div>

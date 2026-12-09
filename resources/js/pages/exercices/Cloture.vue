@@ -18,6 +18,7 @@ defineOptions({
 const props = defineProps<{
     exercice: Exercice;
     resultat: number;
+    comptesResultat: [string, string];
     suivant: Exercice | null;
     controles: {
         libelle: string;
@@ -49,7 +50,9 @@ function cloturer() {
         <div class="grid grid-cols-2 gap-2">
             <div class="rounded-xl border p-3">
                 <p class="text-sm text-muted-foreground">
-                    {{ resultat >= 0 ? 'Bénéfice' : 'Perte' }}
+                    {{
+                        resultat >= 0 ? 'Résultat positif' : 'Résultat négatif'
+                    }}
                 </p>
                 <p
                     :class="[
@@ -60,7 +63,10 @@ function cloturer() {
                     {{ formatMontant(Math.abs(resultat)) }}
                 </p>
                 <p class="text-xs text-muted-foreground">
-                    porté en {{ resultat >= 0 ? '1301' : '1309' }}
+                    porté en
+                    {{
+                        resultat >= 0 ? comptesResultat[0] : comptesResultat[1]
+                    }}
                 </p>
             </div>
             <div class="rounded-xl border p-3">
