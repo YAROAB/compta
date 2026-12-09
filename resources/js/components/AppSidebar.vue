@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import { Building2, CalendarRange, LayoutGrid } from '@lucide/vue';
+import AppLogo from '@/components/AppLogo.vue';
+import NavMain from '@/components/NavMain.vue';
+import NavUser from '@/components/NavUser.vue';
+import OrganisationSwitcher from '@/components/OrganisationSwitcher.vue';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+} from '@/components/ui/sidebar';
+import { dashboard } from '@/routes';
+import { index as exercices } from '@/routes/exercices';
+import { index as organisations } from '@/routes/organisations';
+import type { NavItem } from '@/types';
+
+const mainNavItems: NavItem[] = [
+    { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
+    { title: 'Exercices', href: exercices(), icon: CalendarRange },
+    { title: 'Organisations', href: organisations(), icon: Building2 },
+];
+</script>
+
+<template>
+    <Sidebar collapsible="icon" variant="inset">
+        <SidebarHeader>
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton size="lg" as-child>
+                        <Link :href="dashboard()">
+                            <AppLogo />
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+            <OrganisationSwitcher />
+        </SidebarHeader>
+
+        <SidebarContent>
+            <NavMain :items="mainNavItems" />
+        </SidebarContent>
+
+        <SidebarFooter>
+            <NavUser />
+        </SidebarFooter>
+    </Sidebar>
+    <slot />
+</template>
