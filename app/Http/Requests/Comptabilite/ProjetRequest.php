@@ -27,6 +27,13 @@ class ProjetRequest extends FormRequest
             'intitule' => ['required', 'string', 'max:255'],
             'bailleur' => ['nullable', 'string', 'max:255'],
             'convention' => ['nullable', 'string', 'max:100'],
+            'compte_tresorerie_id' => [
+                'nullable',
+                Rule::exists('comptes', 'id')
+                    ->where('organisation_id', $this->user()->currentOrganisation->id)
+                    ->where('regroupement', false)
+                    ->where(fn ($q) => $q->where('numero', 'like', '5%')),
+            ],
             'date_debut' => ['required', 'date_format:Y-m-d'],
             'date_fin' => ['required', 'date_format:Y-m-d', 'after:date_debut'],
             'actif' => ['sometimes', 'boolean'],
@@ -50,6 +57,6 @@ class ProjetRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['intitule' => 'intitulé', 'date_debut' => 'date de début', 'date_fin' => 'date de fin'];
+        return ['compte_tresorerie_id' => 'compte de trésorerie', 'intitule' => 'intitulé', 'date_debut' => 'date de début', 'date_fin' => 'date de fin'];
     }
 }

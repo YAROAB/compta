@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import NativeSelect from '@/components/NativeSelect.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Projet } from '@/types';
@@ -7,6 +8,7 @@ import type { Projet } from '@/types';
 defineProps<{
     projet?: Projet;
     errors: Record<string, string>;
+    comptesTresorerie: { value: string; label: string }[];
 }>();
 </script>
 
@@ -54,6 +56,21 @@ defineProps<{
                 placeholder="Référence de la convention"
             />
             <InputError :message="errors.convention" />
+        </div>
+        <div class="grid gap-2 sm:col-span-2">
+            <Label for="compte_tresorerie_id">Compte bancaire du projet</Label>
+            <NativeSelect
+                id="compte_tresorerie_id"
+                name="compte_tresorerie_id"
+                :options="comptesTresorerie"
+                placeholder="Aucun (facultatif)"
+                :default-value="
+                    projet?.compte_tresorerie_id
+                        ? String(projet.compte_tresorerie_id)
+                        : ''
+                "
+            />
+            <InputError :message="errors.compte_tresorerie_id" />
         </div>
         <div
             class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 sm:col-span-2"

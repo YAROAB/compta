@@ -49,7 +49,7 @@ class ProjetController extends Controller
     {
         Gate::authorize('parametrer', $this->organisation($request));
 
-        return Inertia::render('projets/Create');
+        return Inertia::render('projets/Create', ['comptesTresorerie' => $this->comptesTresorerie($this->organisation($request))]);
     }
 
     public function store(ProjetRequest $request): RedirectResponse
@@ -83,7 +83,9 @@ class ProjetController extends Controller
             'filtres' => ['du' => $du->toDateString(), 'au' => $au->toDateString(), 'brouillard' => $brouillard],
             'execution' => $this->enUnites($this->suivi->execution($projet, $du, $au, $brouillard)),
             'ressourcesEmplois' => $this->enUnites($this->suivi->ressourcesEmplois($projet, $du, $au, $brouillard)),
-            'onglet' => in_array($request->query('onglet'), ['execution', 'ressources', 'budget'], true) ? $request->query('onglet') : 'execution',
+            'reconciliation' => $this->enUnites($this->suivi->reconciliation($projet, $du, $au, $brouillard, $this->releve($request)) ?? []) ?: null,
+            'releve' => $request->query('releve'),
+            'onglet' => in_array($request->query('onglet'), ['execution', 'ressources', 'tresorerie', 'budget'], true) ? $request->query('onglet') : 'execution',
             'peutModifier' => $request->user()->can('parametrer', $organisation),
         ]);
     }
@@ -93,7 +95,7 @@ class ProjetController extends Controller
         $organisation = $this->autoriser($request, $projet);
         Gate::authorize('parametrer', $organisation);
 
-        return Inertia::render('projets/Edit', ['projet' => $this->presenter($projet)]);
+        return Inertia::render('projets/Edit', ['projet' => $this->presenter($projet), 'comptesTresorerie' => $this->comptesTresorerie($organisation)]);
     }
 
     public function update(ProjetRequest $request, Projet $projet): RedirectResponse
@@ -150,6 +152,7 @@ class ProjetController extends Controller
         [$du, $au, $brouillard] = $this->periode($request, $projet);
         $execution = $this->suivi->execution($projet, $du, $au, $brouillard);
         $re = $this->suivi->ressourcesEmplois($projet, $du, $au, $brouillard);
+        $rt = $this->suivi->reconciliation($projet, $du, $au, $brouillard, $this->releve($request));
         $n = function (int $c): string {
             $texte = Montant::versDecimal(abs($c));
             $texte = str_ends_with($texte, '.00') ? substr($texte, 0, -3) : $texte;
@@ -157,7 +160,7 @@ class ProjetController extends Controller
             return ($c < 0 ? '-' : '').str_replace('.', ',', $texte);
         };
 
-        return response()->streamDownload(function () use ($projet, $du, $au, $execution, $re, $n) {
+        return response()->streamDownload(function () use ($projet, $du, $au, $execution, $re, $rt, $n) {
             $s = fopen('php://output', 'w');
             fwrite($s, "\xEF\xBB\xBF");
             fputcsv($s, ["Projet {$projet->code} · {$projet->intitule}"], ';');
@@ -185,6 +188,24 @@ class ProjetController extends Controller
 
             fputcsv($s, ['', 'Total emplois', $n($re['total_emplois']['periode']), $n($re['total_emplois']['cumul'])], ';');
             fputcsv($s, ['', 'Solde (fonds disponibles)', $n($re['solde']['periode']), $n($re['solde']['cumul'])], ';');
+
+            if ($rt !== null) {
+                fputcsv($s, [], ';');
+                fputcsv($s, ['RÉCONCILIATION DE TRÉSORERIE', $rt['compte']], ';');
+                fputcsv($s, ['', 'Solde au '.$du->format('d/m/Y'), $n($rt['ouverture'])], ';');
+                fputcsv($s, ['', 'Encaissements', $n($rt['encaissements'])], ';');
+                fputcsv($s, ['', 'Décaissements', $n($rt['decaissements'])], ';');
+                fputcsv($s, ['', 'Solde comptable au '.$au->format('d/m/Y'), $n($rt['cloture'])], ';');
+
+                if ($rt['releve'] !== null) {
+                    fputcsv($s, ['', 'Solde selon le relevé', $n($rt['releve'])], ';');
+                    fputcsv($s, ['', 'Écart à justifier', $n($rt['ecart_releve'])], ';');
+                }
+
+                fputcsv($s, ['', 'Fonds disponibles (ressources - emplois)', $n($rt['disponible'])], ';');
+                fputcsv($s, ['', 'Différence avec la trésorerie', $n($rt['ecart_disponible'])], ';');
+            }
+
             fclose($s);
         }, "projet-{$projet->code}-{$au->toDateString()}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -214,6 +235,30 @@ class ProjetController extends Controller
     }
 
     /**
+     * Solde du relevé bancaire saisi, en centimes.
+     */
+    private function releve(Request $request): ?int
+    {
+        $valeur = $request->query('releve');
+        $negatif = is_string($valeur) && str_starts_with(trim($valeur), '-');
+        $valeur = is_string($valeur) ? ltrim(trim($valeur), '-') : null;
+
+        return $valeur !== null && $valeur !== '' && Montant::estValide($valeur)
+            ? ($negatif ? -1 : 1) * Montant::enCentimes($valeur)
+            : null;
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function comptesTresorerie(Organisation $organisation): array
+    {
+        return $organisation->comptes()->where('regroupement', false)->where('actif', true)
+            ->where('numero', 'like', '5%')->orderBy('numero')->get(['id', 'numero', 'libelle'])
+            ->map(fn ($c) => ['value' => (string) $c->id, 'label' => "{$c->numero} {$c->libelle}"])->all();
+    }
+
+    /**
      * Convertit récursivement les montants en unités.
      *
      * @param  array<string, mixed>  $donnees
@@ -221,7 +266,7 @@ class ProjetController extends Controller
      */
     private function enUnites(array $donnees): array
     {
-        $montants = ['prevu', 'periode', 'cumul', 'ecart'];
+        $montants = ['prevu', 'periode', 'cumul', 'ecart', 'ouverture', 'encaissements', 'decaissements', 'cloture', 'releve', 'ecart_releve', 'disponible', 'ecart_disponible'];
 
         $convertir = function ($valeur, $cle = null) use (&$convertir, $montants) {
             if (is_array($valeur)) {
@@ -250,6 +295,7 @@ class ProjetController extends Controller
             'intitule' => $projet->intitule,
             'bailleur' => $projet->bailleur,
             'convention' => $projet->convention,
+            'compte_tresorerie_id' => $projet->compte_tresorerie_id,
             'date_debut' => $projet->date_debut->toDateString(),
             'date_fin' => $projet->date_fin->toDateString(),
             'actif' => $projet->actif,

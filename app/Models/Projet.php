@@ -17,13 +17,14 @@ use Illuminate\Support\Carbon;
  * @property string $intitule
  * @property string|null $bailleur
  * @property string|null $convention
+ * @property int|null $compte_tresorerie_id
  * @property Carbon $date_debut
  * @property Carbon $date_fin
  * @property bool $actif
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['code', 'intitule', 'bailleur', 'convention', 'date_debut', 'date_fin', 'actif'])]
+#[Fillable(['code', 'intitule', 'bailleur', 'convention', 'compte_tresorerie_id', 'date_debut', 'date_fin', 'actif'])]
 class Projet extends Model
 {
     protected function casts(): array
@@ -49,5 +50,13 @@ class Projet extends Model
     public function lignesBudgetaires(): HasMany
     {
         return $this->hasMany(LigneBudgetaire::class)->orderBy('ordre')->orderBy('code');
+    }
+
+    /**
+     * @return BelongsTo<Compte, $this>
+     */
+    public function compteTresorerie(): BelongsTo
+    {
+        return $this->belongsTo(Compte::class, 'compte_tresorerie_id');
     }
 }
