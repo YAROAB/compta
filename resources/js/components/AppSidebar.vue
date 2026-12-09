@@ -16,6 +16,8 @@ import {
     FileSpreadsheet,
     FolderKanban,
     Wallet,
+    PiggyBank,
+    TrendingUp,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -31,6 +33,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
+import { index as budget } from '@/routes/budget';
 import { index as comptes } from '@/routes/comptes';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as etats } from '@/routes/etats';
@@ -39,6 +42,7 @@ import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
 import { index as lettrage } from '@/routes/lettrage';
 import { index as rapprochement } from '@/routes/rapprochement';
+import { index as tresorerie } from '@/routes/tresorerie';
 import { index as tva } from '@/routes/tva';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
@@ -52,6 +56,8 @@ const mainNavItems: NavItem[] = [
     { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
+    { title: 'Prévision de trésorerie', href: tresorerie(), icon: TrendingUp },
+    { title: 'Budget', href: budget(), icon: PiggyBank },
     { title: 'TVA', href: tva(), icon: Receipt },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
     { title: 'Projets', href: projets(), icon: FolderKanban },

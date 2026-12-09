@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Comptabilite\BudgetController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Comptabilite\PieceController;
 use App\Http\Controllers\Comptabilite\ProjetController;
 use App\Http\Controllers\Comptabilite\RapprochementController;
 use App\Http\Controllers\Comptabilite\TiersController;
+use App\Http\Controllers\Comptabilite\TresorerieController;
 use App\Http\Controllers\Comptabilite\TvaController;
 use App\Http\Middleware\EnsureOrganisationSelected;
 use Illuminate\Support\Facades\Route;
@@ -103,6 +105,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('rapprochement/propositions', [RapprochementController::class, 'accepter'])->name('rapprochement.accepter');
         Route::delete('rapprochement/releves/{releve}', [RapprochementController::class, 'supprimerReleve'])->name('rapprochement.releves.destroy');
         Route::delete('rapprochement/{rapprochement}', [RapprochementController::class, 'defaire'])->name('rapprochement.destroy');
+
+        Route::get('budget', [BudgetController::class, 'index'])->name('budget.index');
+        Route::post('budget', [BudgetController::class, 'store'])->name('budget.store');
+        Route::delete('budget/{exercice}/{compte}', [BudgetController::class, 'destroy'])->name('budget.destroy');
+        Route::post('budget/{exercice}/reprendre', [BudgetController::class, 'reprendre'])->name('budget.reprendre');
+
+        Route::get('tresorerie', [TresorerieController::class, 'index'])->name('tresorerie.index');
+        Route::post('operations-recurrentes', [TresorerieController::class, 'store'])->name('operations-recurrentes.store');
+        Route::put('operations-recurrentes/{operation}', [TresorerieController::class, 'update'])->name('operations-recurrentes.update');
+        Route::delete('operations-recurrentes/{operation}', [TresorerieController::class, 'destroy'])->name('operations-recurrentes.destroy');
 
         Route::post('ecritures/{ecriture}/contrepasser', [EcritureController::class, 'contrepasser'])->name('ecritures.contrepasser');
     });
