@@ -23,6 +23,14 @@ class OrganisationPolicy
      */
     public function gererExercices(User $user, Organisation $organisation): bool
     {
+        return $this->parametrer($user, $organisation);
+    }
+
+    /**
+     * Paramétrer la comptabilité : plan de comptes, tiers, exercices.
+     */
+    public function parametrer(User $user, Organisation $organisation): bool
+    {
         return in_array($user->roleIn($organisation), [RoleOrganisation::Admin, RoleOrganisation::Comptable], true);
     }
 }

@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\DashboardController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
+use App\Http\Controllers\Comptabilite\TiersController;
 use App\Http\Middleware\EnsureOrganisationSelected;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +24,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('exercices', [ExerciceController::class, 'index'])->name('exercices.index');
         Route::post('exercices', [ExerciceController::class, 'store'])->name('exercices.store');
         Route::get('exercices/{exercice}', [ExerciceController::class, 'show'])->name('exercices.show');
+
+        Route::get('comptes', [CompteController::class, 'index'])->name('comptes.index');
+        Route::post('comptes', [CompteController::class, 'store'])->name('comptes.store');
+        Route::put('comptes/{compte}', [CompteController::class, 'update'])->name('comptes.update');
+        Route::delete('comptes/{compte}', [CompteController::class, 'destroy'])->name('comptes.destroy');
+
+        Route::get('tiers', [TiersController::class, 'index'])->name('tiers.index');
+        Route::get('tiers/create', [TiersController::class, 'create'])->name('tiers.create');
+        Route::post('tiers', [TiersController::class, 'store'])->name('tiers.store');
+        Route::get('tiers/{tiers}/edit', [TiersController::class, 'edit'])->name('tiers.edit');
+        Route::put('tiers/{tiers}', [TiersController::class, 'update'])->name('tiers.update');
     });
 });
 
