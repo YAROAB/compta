@@ -20,8 +20,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $reference
  * @property string $montant
  * @property string $empreinte
+ * @property bool $frais
+ * @property int|null $ecriture_id
  */
-#[Fillable(['organisation_id', 'compte_id', 'releve_id', 'rapprochement_id', 'date', 'libelle', 'reference', 'montant', 'empreinte'])]
+#[Fillable(['organisation_id', 'compte_id', 'releve_id', 'rapprochement_id', 'date', 'libelle', 'reference', 'montant', 'empreinte', 'frais', 'ecriture_id'])]
 class LigneReleve extends Model
 {
     protected $table = 'lignes_releve';
@@ -31,6 +33,7 @@ class LigneReleve extends Model
         return [
             'date' => 'date',
             'montant' => 'decimal:2',
+            'frais' => 'boolean',
         ];
     }
 
@@ -48,5 +51,15 @@ class LigneReleve extends Model
     public function rapprochement(): BelongsTo
     {
         return $this->belongsTo(Rapprochement::class);
+    }
+
+    /**
+     * Écriture générée depuis cette ligne (relevés mobile money).
+     *
+     * @return BelongsTo<Ecriture, $this>
+     */
+    public function ecriture(): BelongsTo
+    {
+        return $this->belongsTo(Ecriture::class);
     }
 }
