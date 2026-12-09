@@ -31,6 +31,7 @@ type Ligne = {
     compte: string;
     compte_libelle: string;
     tiers: string | null;
+    taxe: { libelle: string; base: string } | null;
     libelle: string | null;
     debit: string;
     credit: string;
@@ -92,6 +93,15 @@ function contrePasser() {
         { ...options, onSuccess: () => (contrePassation.value = false) },
     );
 }
+
+const details = (l: Ligne) =>
+    [
+        l.tiers,
+        l.libelle,
+        l.taxe ? `${l.taxe.libelle} sur ${formatMontant(l.taxe.base)}` : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
 
 const montant = (valeur: string) =>
     Number(valeur) === 0 ? '' : formatMontant(valeur);
@@ -168,10 +178,10 @@ const dateValidation = computed(() =>
                     </span>
                 </div>
                 <p
-                    v-if="l.tiers || l.libelle"
+                    v-if="l.tiers || l.libelle || l.taxe"
                     class="text-sm text-muted-foreground"
                 >
-                    {{ [l.tiers, l.libelle].filter(Boolean).join(' · ') }}
+                    {{ details(l) }}
                 </p>
                 <p class="text-right tabular-nums">
                     <span v-if="Number(l.debit)">
@@ -211,7 +221,7 @@ const dateValidation = computed(() =>
                         {{ l.compte_libelle }}
                     </td>
                     <td class="p-2 text-muted-foreground">
-                        {{ [l.tiers, l.libelle].filter(Boolean).join(' · ') }}
+                        {{ details(l) }}
                     </td>
                     <td class="p-2 text-right tabular-nums">
                         {{ montant(l.debit) }}

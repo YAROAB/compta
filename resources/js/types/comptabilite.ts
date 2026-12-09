@@ -83,9 +83,23 @@ export type TiersSaisie = {
     compte_id: number;
 };
 
+export type TaxeSaisie = {
+    id: number;
+    code: string;
+    libelle: string;
+    taux: number;
+    compte_collecte_id: number | null;
+    compte_deductible_id: number | null;
+};
+
 export type LigneSaisie = {
+    /** Identifiant local de la ligne, et ligne HT dont dépend une TVA. */
+    cle?: string;
+    source?: string | null;
     compte_id: number | null;
     tiers_id: number | null;
+    taxe_id?: number | null;
+    base_taxe?: string;
     libelle: string;
     debit: string;
     credit: string;

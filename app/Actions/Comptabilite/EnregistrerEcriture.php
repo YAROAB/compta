@@ -20,8 +20,8 @@ class EnregistrerEcriture
     public function __construct(private TrouverPeriodeOuverte $periodes) {}
 
     /**
-     * @param  array{journal_id: int, date: Carbon, reference: string|null, libelle: string, contrepassation_de_id?: int|null}  $entete
-     * @param  list<array{compte_id: int, tiers_id: int|null, libelle: string|null, debit: int, credit: int}>  $lignes  montants en centimes
+     * @param  array{journal_id: int, date: Carbon, reference: string|null, libelle: string, contrepassation_de_id?: int|null, nature?: string|null, cle_nature?: string|null}  $entete
+     * @param  list<array{compte_id: int, tiers_id: int|null, taxe_id?: int|null, base_taxe?: int|null, libelle: string|null, debit: int, credit: int}>  $lignes  montants en centimes
      */
     public function handle(Organisation $organisation, User $auteur, array $entete, array $lignes, ?Ecriture $ecriture = null): Ecriture
     {
@@ -47,6 +47,8 @@ class EnregistrerEcriture
                     ...$donnees,
                     'statut' => StatutPiece::Brouillard,
                     'contrepassation_de_id' => $entete['contrepassation_de_id'] ?? null,
+                    'nature' => $entete['nature'] ?? null,
+                    'cle_nature' => $entete['cle_nature'] ?? null,
                     'cree_par' => $auteur->id,
                 ]);
             } else {
@@ -58,6 +60,8 @@ class EnregistrerEcriture
                 'ordre' => $i + 1,
                 'compte_id' => $l['compte_id'],
                 'tiers_id' => $l['tiers_id'],
+                'taxe_id' => $l['taxe_id'] ?? null,
+                'base_taxe' => isset($l['base_taxe']) ? Montant::versDecimal($l['base_taxe']) : null,
                 'libelle' => $l['libelle'],
                 'debit' => Montant::versDecimal($l['debit']),
                 'credit' => Montant::versDecimal($l['credit']),
