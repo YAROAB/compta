@@ -99,14 +99,16 @@ class LecteurReleve
      */
     private function entete(array $lignes, FormatReleve $format): array
     {
+        // Colonnes toutes imposées par index : un éventuel en-tête sera
+        // écarté faute de date lisible.
+        if (($colonnes = $format->colonnesParIndex()) !== null) {
+            return [0, $colonnes];
+        }
+
         foreach (array_slice($lignes, 0, self::LIGNES_ENTETE_MAX) as $i => $ligne) {
             if (($colonnes = $format->resoudre($ligne)) !== null) {
                 return [$i + 1, $colonnes];
             }
-        }
-
-        if (($colonnes = $format->colonnesParIndex()) !== null) {
-            return [0, $colonnes];
         }
 
         throw new ReleveIllisible('Colonnes introuvables : le relevé doit avoir une colonne « Date » et une colonne « Montant » ou « Débit » / « Crédit ».');
