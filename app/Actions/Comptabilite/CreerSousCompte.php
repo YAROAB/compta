@@ -32,7 +32,9 @@ class CreerSousCompte
         }
 
         return DB::transaction(function () use ($organisation, $parent, $numero, $libelle) {
-            $parent->update(['regroupement' => true]);
+            $lettrable = $parent->lettrable;
+            // Le lettrage se fait sur les comptes de détail : le parent n'est plus lettrable.
+            $parent->update(['regroupement' => true, 'lettrable' => false]);
 
             return $organisation->comptes()->create([
                 'parent_id' => $parent->id,
@@ -40,7 +42,7 @@ class CreerSousCompte
                 'libelle' => $libelle,
                 'classe' => (int) $numero[0],
                 'type' => TypeCompte::pourNumero($numero),
-                'lettrable' => $parent->lettrable,
+                'lettrable' => $lettrable,
                 'regroupement' => false,
                 'actif' => true,
                 'personnalise' => true,

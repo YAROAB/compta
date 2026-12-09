@@ -566,11 +566,11 @@ numero,libelle,parent,type,lettrable
 4083,Fournisseurs sous-traitants,408,tiers,1
 4086,"Fournisseurs, intérêts courus",408,tiers,1
 409,Fournisseurs débiteurs,40,tiers,0
-4091,Fournisseurs avances et acomptes versés,409,tiers,0
-4092,Fournisseurs - Groupe avances et acomptes versés,409,tiers,0
-4093,Fournisseurs sous-traitants avances et acomptes versés,409,tiers,0
-4094,Fournisseurs créances pour emballages et matériels à rendre,409,tiers,0
-4098,"Fournisseurs, rabais, remises, ristournes et autres avoirs à obtenir",409,tiers,0
+4091,Fournisseurs avances et acomptes versés,409,tiers,1
+4092,Fournisseurs - Groupe avances et acomptes versés,409,tiers,1
+4093,Fournisseurs sous-traitants avances et acomptes versés,409,tiers,1
+4094,Fournisseurs créances pour emballages et matériels à rendre,409,tiers,1
+4098,"Fournisseurs, rabais, remises, ristournes et autres avoirs à obtenir",409,tiers,1
 41,Clients et comptes rattachés,4,tiers,0
 411,Clients,41,tiers,0
 4111,Clients,411,tiers,1
@@ -604,20 +604,20 @@ numero,libelle,parent,type,lettrable
 4181,"Clients, factures à établir",418,tiers,1
 4186,"Clients, intérêts courus",418,tiers,1
 419,Clients créditeurs,41,tiers,0
-4191,"Clients, avances et acomptes reçus",419,tiers,0
-4192,"Clients - Groupe, avances et acomptes reçus",419,tiers,0
-4194,"Clients, dettes pour emballages et matériels consignés",419,tiers,0
-4198,"Clients, rabais, remises, ristournes et autres avoirs à accorder",419,tiers,0
+4191,"Clients, avances et acomptes reçus",419,tiers,1
+4192,"Clients - Groupe, avances et acomptes reçus",419,tiers,1
+4194,"Clients, dettes pour emballages et matériels consignés",419,tiers,1
+4198,"Clients, rabais, remises, ristournes et autres avoirs à accorder",419,tiers,1
 42,Personnel,4,tiers,0
 421,"Personnel, avances et acomptes",42,tiers,0
 4211,"Personnel, avances",421,tiers,1
 4212,"Personnel, acomptes",421,tiers,1
 4213,Frais avancés et fournitures au personnel,421,tiers,1
-422,"Personnel, rémunérations dues",42,tiers,0
+422,"Personnel, rémunérations dues",42,tiers,1
 423,"Personnel, oppositions, saisies-arrêts",42,tiers,0
-4231,"Personnel, oppositions",423,tiers,0
-4232,"Personnel, saisies-arrêts",423,tiers,0
-4233,"Personnel, avis à tiers détenteur",423,tiers,0
+4231,"Personnel, oppositions",423,tiers,1
+4232,"Personnel, saisies-arrêts",423,tiers,1
+4233,"Personnel, avis à tiers détenteur",423,tiers,1
 424,"Personnel, œuvres sociales internes",42,tiers,0
 4241,Assistance médicale,424,tiers,0
 4242,Allocations familiales,424,tiers,0
@@ -630,11 +630,11 @@ numero,libelle,parent,type,lettrable
 426,"Personnel, participation aux bénéfices",42,tiers,0
 4261,Participation aux bénéfices,426,tiers,0
 4264,Participation au capital,426,tiers,0
-427,"Personnel, dépôts",42,tiers,0
+427,"Personnel, dépôts",42,tiers,1
 428,"Personnel, charges à payer et produits à recevoir",42,tiers,0
 4281,Dettes provisionnées pour congés à payer,428,tiers,0
 4286,Autres Charges à payer,428,tiers,0
-4287,Produits à recevoir,428,tiers,1
+4287,Produits à recevoir,428,tiers,0
 43,Organismes sociaux,4,tiers,0
 431,Sécurité sociale,43,tiers,0
 4311,Prestations familiales,431,tiers,0
@@ -651,7 +651,7 @@ numero,libelle,parent,type,lettrable
 4381,Charges sociales sur gratifications à payer,438,tiers,0
 4382,Charges sociales sur congés à payer,438,tiers,0
 4386,Autres charges à payer,438,tiers,0
-4387,Produits à recevoir,438,tiers,1
+4387,Produits à recevoir,438,tiers,0
 44,État et collectivités publiques,4,tiers,0
 441,"État, impôt sur les bénéfices",44,tiers,0
 442,"État, autres impôts et taxes",44,tiers,0
@@ -726,12 +726,12 @@ numero,libelle,parent,type,lettrable
 469,"Entite, dividendes A recevoir",46,tiers,0
 47,Débiteurs et créditeurs divers,4,tiers,0
 471,Débiteurs et créditeurs divers,47,tiers,0
-4711,Débiteurs divers,471,tiers,0
-4712,Créditeurs divers,471,tiers,0
+4711,Débiteurs divers,471,tiers,1
+4712,Créditeurs divers,471,tiers,1
 4713,Debiteurs et crediteurs divers: Obligataires,471,tiers,0
 4715,Rémunérations d’administrateurs non associés,471,tiers,0
 4716,Compte d’affacturage et de titrisation,471,tiers,0
-4717,Débiteurs divers - retenues de garantie,471,tiers,0
+4717,Débiteurs divers - retenues de garantie,471,tiers,1
 4718,"Apport, compte de fusion et opérations assimilées",471,tiers,0
 4719,Bons de souscription d’actions et d’obligations,471,tiers,0
 472,Créances et dettes sur titres de placement,47,tiers,0
@@ -775,22 +775,22 @@ numero,libelle,parent,type,lettrable
 4798,Différences compensées par couverture de change,479,tiers,0
 48,Créances et dettes hors activités ordinaires (HAO),4,tiers,0
 481,Fournisseurs d'investissements,48,tiers,0
-4811,Immobilisations incorporelles,481,tiers,0
-4812,Immobilisations corporelles,481,tiers,0
+4811,Immobilisations incorporelles,481,tiers,1
+4812,Immobilisations corporelles,481,tiers,1
 4813,Versements restant à effectuer sur titres de participation et titres immobilisés non libérés,481,tiers,0
 4816,Réserve de propriété,481,tiers,0
-48161,Réserve de propriété - immobilisations incorporelles,4816,tiers,0
-48162,Réserve de propriété - immobilisations corporelles,4816,tiers,0
+48161,Réserve de propriété - immobilisations incorporelles,4816,tiers,1
+48162,Réserve de propriété - immobilisations corporelles,4816,tiers,1
 4817,Retenues de garantie,481,tiers,0
-48171,Retenues de garantie - immobilisations incorporelles,4817,tiers,0
-48172,Retenues de garantie - immobilisations incorporelles,4817,tiers,0
+48171,Retenues de garantie - immobilisations incorporelles,4817,tiers,1
+48172,Retenues de garantie - immobilisations incorporelles,4817,tiers,1
 4818,Factures non parvenues,481,tiers,0
-48181,Factures non parvenues - immobilisations incorporelles,4818,tiers,0
-48182,Factures non parvenues - immobilisations corporelles,4818,tiers,0
+48181,Factures non parvenues - immobilisations incorporelles,4818,tiers,1
+48182,Factures non parvenues - immobilisations corporelles,4818,tiers,1
 482,"Fournisseurs d'investissements, effets à payer",48,tiers,0
-4821,Immobilisations incorporelles,482,tiers,0
-4822,Immobilisations corporelles,482,tiers,0
-484,Autres dettes hors activités ordinaires (H.A.O.),48,tiers,0
+4821,Immobilisations incorporelles,482,tiers,1
+4822,Immobilisations corporelles,482,tiers,1
+484,Autres dettes hors activités ordinaires (H.A.O.),48,tiers,1
 485,Créances sur cessions d'immobilisations,48,tiers,0
 4851,"En compte, immobilisations incorporelles",485,tiers,1
 4852,"En compte, immobilisations corporelles",485,tiers,1

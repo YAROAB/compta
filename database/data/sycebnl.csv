@@ -188,19 +188,19 @@ numero,libelle,parent,type,lettrable
 398,Dépréciations des stocks en cours de route,39,stock,0
 4,Comptes de tiers,,tiers,0
 40,Fournisseurs et comptes rattachés,4,tiers,0
-401,"Fournisseurs, dettes en compte",40,tiers,1
+401,"Fournisseurs, dettes en compte",40,tiers,0
 4011,Fournisseurs,401,tiers,1
 4013,Fournisseurs sous-traitants,401,tiers,1
 4016,"Fournisseurs, réserve de propriété",401,tiers,1
 4017,"Fournisseurs, retenues de garantie",401,tiers,1
-402,"Fournisseurs, effets à payer",40,tiers,1
+402,"Fournisseurs, effets à payer",40,tiers,0
 4021,"Fournisseurs, effets à payer",402,tiers,1
 4023,"Sous-traitants, effets à payer",402,tiers,1
-408,"Fournisseurs, factures non parvenues",40,tiers,1
+408,"Fournisseurs, factures non parvenues",40,tiers,0
 4081,"Fournisseurs, factures non parvenues",408,tiers,1
 4083,"Fournisseurs sous-traitants, factures non parvenues",408,tiers,1
 4086,"Fournisseurs, intérêts courus",408,tiers,1
-409,Fournisseurs débiteurs,40,tiers,1
+409,Fournisseurs débiteurs,40,tiers,0
 4091,"Fournisseurs, avances et acomptes versés",409,tiers,1
 4093,"Sous-traitants, avances et acomptes versés",409,tiers,1
 4094,"Fournisseurs, créances pour emballages et matériels à rendre",409,tiers,1
@@ -208,47 +208,47 @@ numero,libelle,parent,type,lettrable
 41,"Adhérents, clients-usagers et comptes rattachés",4,tiers,0
 411,Adhérents,41,tiers,1
 412,Clients-usagers,41,tiers,1
-413,"Adhérents, clients-usagers, valeurs impayées",41,tiers,1
+413,"Adhérents, clients-usagers, valeurs impayées",41,tiers,0
 4131,"Adhérents, chèques impayés",413,tiers,1
 4132,"Clients-usagers, chèques impayés",413,tiers,1
 4133,"Adhérents, autres valeurs impayées",413,tiers,1
 4138,"Clients-usagers, autres valeurs impayées",413,tiers,1
-416,"Créances adhérents, clients-usagers litigieuses ou douteuses",41,tiers,1
+416,"Créances adhérents, clients-usagers litigieuses ou douteuses",41,tiers,0
 4161,"Adhérents, cotisations litigieuses ou douteuses",416,tiers,1
 4162,"Clients-usagers, créances litigieuses ou douteuses",416,tiers,1
-418,"Adhérents, clients-usagers, produits à recevoir",41,tiers,1
+418,"Adhérents, clients-usagers, produits à recevoir",41,tiers,0
 4181,"Adhérents, appels de fonds à établir",418,tiers,1
 4182,"Clients-usagers, factures à établir",418,tiers,1
 4186,"Adhérents, clients-usagers, intérêts courus",418,tiers,1
-419,"Adhérents, clients-usagers créditeurs",41,tiers,1
+419,"Adhérents, clients-usagers créditeurs",41,tiers,0
 4191,"Adhérents, avances reçues",419,tiers,1
 4192,"Clients-usagers, avances et acomptes reçus",419,tiers,1
 4194,"Clients-usagers, dettes pour emballages et matériels consignés",419,tiers,1
 4198,"Clients-usagers, rabais, remises, ristournes à accorder",419,tiers,1
 42,Personnel,4,tiers,0
-421,"Personnel, avances et acomptes",42,tiers,1
+421,"Personnel, avances et acomptes",42,tiers,0
 4211,"Personnel, avances",421,tiers,1
 4212,"Personnel, acomptes",421,tiers,1
 4213,Frais avancés et fournitures au personnel,421,tiers,1
 422,"Personnel, rémunérations dues",42,tiers,1
-423,"Personnel, oppositions, saisies-arrêts",42,tiers,1
+423,"Personnel, oppositions, saisies-arrêts",42,tiers,0
 4231,"Personnel, oppositions",423,tiers,1
 4232,"Personnel, saisies-arrêts",423,tiers,1
 4233,"Personnel, avis à tiers détenteur",423,tiers,1
-424,"Personnel, œuvres sociales internes",42,tiers,1
-4241,Assistance médicale,424,tiers,1
-4242,Allocations familiales,424,tiers,1
-4245,Organismes sociaux rattachés à l'entité,424,tiers,1
-4248,Autres œuvres sociales internes,424,tiers,1
-425,Représentants du personnel,42,tiers,1
-4251,Délégués du personnel,425,tiers,1
-4252,Syndicats et assimilés,425,tiers,1
-4258,Autres représentants du personnel,425,tiers,1
+424,"Personnel, œuvres sociales internes",42,tiers,0
+4241,Assistance médicale,424,tiers,0
+4242,Allocations familiales,424,tiers,0
+4245,Organismes sociaux rattachés à l'entité,424,tiers,0
+4248,Autres œuvres sociales internes,424,tiers,0
+425,Représentants du personnel,42,tiers,0
+4251,Délégués du personnel,425,tiers,0
+4252,Syndicats et assimilés,425,tiers,0
+4258,Autres représentants du personnel,425,tiers,0
 427,"Personnel, dépôts",42,tiers,1
-428,"Personnel, charges à payer et produits à recevoir",42,tiers,1
-4281,"Personnel, congés à payer",428,tiers,1
-4286,"Personnel, autres charges à payer",428,tiers,1
-4287,"Personnel, produits à recevoir",428,tiers,1
+428,"Personnel, charges à payer et produits à recevoir",42,tiers,0
+4281,"Personnel, congés à payer",428,tiers,0
+4286,"Personnel, autres charges à payer",428,tiers,0
+4287,"Personnel, produits à recevoir",428,tiers,0
 43,Organismes sociaux,4,tiers,0
 431,Sécurité sociale,43,tiers,0
 4311,Prestations familiales,431,tiers,0
@@ -303,30 +303,30 @@ numero,libelle,parent,type,lettrable
 4487,"État, produits à recevoir",448,tiers,0
 449,"État, créances et dettes diverses",44,tiers,0
 45,"Fondateurs, apporteurs et comptes courants",4,tiers,0
-451,Associations et assimilées,45,tiers,1
+451,Associations et assimilées,45,tiers,0
 4511,"Associations, apporteurs en nature",451,tiers,1
 4512,"Associations, apporteurs en numéraire",451,tiers,1
 4515,"Adhérents, dirigeants, comptes courants",451,tiers,1
-452,Fondations et assimilées,45,tiers,1
+452,Fondations et assimilées,45,tiers,0
 4521,"Fondations, apporteurs en nature",452,tiers,1
 4522,"Fondations, apporteurs en numéraire",452,tiers,1
 4525,"Fondateurs, dirigeants, comptes courants",452,tiers,1
-453,Ordres professionnels,45,tiers,1
+453,Ordres professionnels,45,tiers,0
 4531,"Ordres professionnels, apporteurs en nature",453,tiers,1
 4532,"Ordres professionnels, apporteurs en numéraire",453,tiers,1
 4535,"Membres, dirigeants, comptes courants",453,tiers,1
-454,Organisations politiques,45,tiers,1
+454,Organisations politiques,45,tiers,0
 4541,"Organisations politiques, apporteurs en nature",454,tiers,1
 4542,"Organisations politiques, apporteurs en numéraire",454,tiers,1
 4545,"Adhérents, dirigeants de partis, comptes courants",454,tiers,1
-455,Organisations syndicales,45,tiers,1
+455,Organisations syndicales,45,tiers,0
 4551,"Organisations syndicales, apporteurs en nature",455,tiers,1
 4552,"Organisations syndicales, apporteurs en numéraire",455,tiers,1
 4555,"Adhérents, dirigeants de syndicats, comptes courants",455,tiers,1
-456,"Organisations religieuses, apporteurs",45,tiers,1
+456,"Organisations religieuses, apporteurs",45,tiers,0
 4561,Congrégations religieuses et assimilées,456,tiers,1
 4562,Waqf et assimilés,456,tiers,1
-457,"Mécènes, bénévoles et assimilés",45,tiers,1
+457,"Mécènes, bénévoles et assimilés",45,tiers,0
 4571,Mécènes et assimilés,457,tiers,1
 4572,Bénévoles et assimilés,457,tiers,1
 458,Autres fondateurs et apporteurs,45,tiers,1
@@ -334,7 +334,7 @@ numero,libelle,parent,type,lettrable
 461,"Bailleurs, projet de développement, fonds d'administration",46,tiers,1
 462,"État, projet de développement, fonds d'administration",46,tiers,1
 463,"Autres organismes de financement, fonds d'administration",46,tiers,1
-469,Fonds d'administration affectés aux charges,46,tiers,1
+469,Fonds d'administration affectés aux charges,46,tiers,0
 4691,"Fonds affectés aux charges, bailleurs",469,tiers,1
 4692,"Fonds affectés aux charges, État",469,tiers,1
 4693,"Fonds affectés aux charges, autres organismes",469,tiers,1
@@ -343,7 +343,7 @@ numero,libelle,parent,type,lettrable
 4711,Débiteurs divers,471,tiers,1
 4712,Créditeurs divers,471,tiers,1
 4713,"Créditeurs, dons en nature courants non consommés",471,tiers,0
-4717,"Débiteurs divers, retenues de garantie",471,tiers,0
+4717,"Débiteurs divers, retenues de garantie",471,tiers,1
 4719,Bons de souscription d'actions et d'obligations,471,tiers,0
 472,Créances et dettes sur titres de placement,47,tiers,0
 4721,Créances sur cessions de titres de placement,472,tiers,0
@@ -376,19 +376,19 @@ numero,libelle,parent,type,lettrable
 4798,Différences compensées par couverture de change,479,tiers,0
 48,Créances et dettes hors activités ordinaires (HAO),4,tiers,0
 481,Fournisseurs d'investissements,48,tiers,0
-4811,"Fournisseurs, immobilisations incorporelles",481,tiers,0
-4812,"Fournisseurs, immobilisations corporelles",481,tiers,0
+4811,"Fournisseurs, immobilisations incorporelles",481,tiers,1
+4812,"Fournisseurs, immobilisations corporelles",481,tiers,1
 4813,Versements restant à effectuer sur titres de participation non libérés,481,tiers,0
-4816,"Fournisseurs d'investissements, réserve de propriété",481,tiers,0
-4817,"Fournisseurs d'investissements, retenues de garantie",481,tiers,0
-4818,"Fournisseurs d'investissements, factures non parvenues",481,tiers,0
-484,Autres dettes HAO,48,tiers,0
+4816,"Fournisseurs d'investissements, réserve de propriété",481,tiers,1
+4817,"Fournisseurs d'investissements, retenues de garantie",481,tiers,1
+4818,"Fournisseurs d'investissements, factures non parvenues",481,tiers,1
+484,Autres dettes HAO,48,tiers,1
 485,Créances sur cessions d'immobilisations,48,tiers,0
-4851,Créances sur cessions d'immobilisations incorporelles,485,tiers,0
-4852,Créances sur cessions d'immobilisations corporelles,485,tiers,0
-4856,Créances sur cessions d'immobilisations financières,485,tiers,0
-4857,"Créances sur cessions, retenues de garantie",485,tiers,0
-4858,"Créances sur cessions, factures à établir",485,tiers,0
+4851,Créances sur cessions d'immobilisations incorporelles,485,tiers,1
+4852,Créances sur cessions d'immobilisations corporelles,485,tiers,1
+4856,Créances sur cessions d'immobilisations financières,485,tiers,1
+4857,"Créances sur cessions, retenues de garantie",485,tiers,1
+4858,"Créances sur cessions, factures à établir",485,tiers,1
 486,Dettes et créances des legs et dons d'immobilisations,48,tiers,0
 4861,Dettes des dons et legs d'immobilisations,486,tiers,0
 4865,Créances reçues sur dons et legs d'immobilisations,486,tiers,0

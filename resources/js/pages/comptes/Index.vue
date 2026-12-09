@@ -188,7 +188,7 @@ const norme = computed(() =>
         </ul>
         <p class="text-xs text-muted-foreground">
             En gras : comptes de regroupement (pas de saisie directe). L :
-            compte lettrable.
+            compte lettrable (le lettrage se paramètre par compte de détail).
         </p>
     </div>
 
@@ -233,9 +233,11 @@ const norme = computed(() =>
                         value="1"
                         class="size-4"
                         :checked="selection.lettrable"
+                        :disabled="selection.regroupement"
                     />
                     Compte lettrable
                 </label>
+                <InputError :message="errors.lettrable" />
                 <label class="flex items-center gap-3 text-sm">
                     <input type="hidden" name="actif" value="0" />
                     <input

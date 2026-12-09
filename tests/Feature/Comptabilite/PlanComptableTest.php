@@ -155,4 +155,35 @@ class PlanComptableTest extends TestCase
 
         $this->actingAs($this->user)->put(route('comptes.update', $compte), ['libelle' => 'Piraté'])->assertNotFound();
     }
+
+    public function test_seuls_les_comptes_de_detail_sont_lettrables_dans_les_deux_plans(): void
+    {
+        $sycebnl = Organisation::factory()->sycebnl()->create();
+        app(ChargerPlanComptable::class)->handle($sycebnl);
+
+        foreach ([$this->organisation, $sycebnl] as $organisation) {
+            $this->assertSame(0, $organisation->comptes()->where('lettrable', true)->where('regroupement', true)->count());
+
+            foreach (['4011', '4211', '4711', '4712'] as $numero) {
+                $this->assertTrue($organisation->comptes()->where('numero', $numero)->value('lettrable'), "{$numero} lettrable");
+            }
+
+            foreach (['4452', '5211', '6011', '476'] as $numero) {
+                $this->assertFalse($organisation->comptes()->where('numero', $numero)->value('lettrable'), "{$numero} non lettrable");
+            }
+        }
+    }
+
+    public function test_un_sous_compte_herite_du_lettrage_et_le_parent_le_perd(): void
+    {
+        $this->actingAs($this->user)->post(route('comptes.store'), ['numero' => '401101', 'libelle' => 'Fournisseur SONIDEP'])
+            ->assertSessionHasNoErrors();
+
+        $sousCompte = $this->organisation->comptes()->where('numero', '401101')->firstOrFail();
+        $this->assertTrue($sousCompte->lettrable);
+        $this->assertFalse($sousCompte->parent->lettrable);
+
+        $this->actingAs($this->user)->delete(route('comptes.destroy', $sousCompte));
+        $this->assertTrue($this->organisation->comptes()->where('numero', '4011')->value('lettrable'));
+    }
 }
