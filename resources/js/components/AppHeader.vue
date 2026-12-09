@@ -14,6 +14,7 @@ import {
     Link2,
     Scale,
     Receipt,
+    FileSpreadsheet,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -52,6 +53,7 @@ import { toUrl } from '@/lib/utils';
 import { balance, dashboard, grandLivre } from '@/routes';
 import { index as comptes } from '@/routes/comptes';
 import { index as ecritures } from '@/routes/ecritures';
+import { index as etats } from '@/routes/etats';
 import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
 import { index as lettrage } from '@/routes/lettrage';
@@ -82,6 +84,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
     { title: 'TVA', href: tva(), icon: Receipt },
+    { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
     { title: 'Journaux', href: journaux(), icon: Library },
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },

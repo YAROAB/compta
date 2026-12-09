@@ -4,6 +4,7 @@ use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
 use App\Http\Controllers\Comptabilite\EcritureController;
+use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
@@ -59,6 +60,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('grand-livre/export', [ConsultationController::class, 'exporterGrandLivre'])->name('grand-livre.export');
         Route::get('balance', [ConsultationController::class, 'balance'])->name('balance');
         Route::get('balance/export', [ConsultationController::class, 'exporterBalance'])->name('balance.export');
+
+        Route::get('etats-financiers', [EtatsController::class, 'index'])->name('etats.index');
 
         Route::get('tva', [TvaController::class, 'index'])->name('tva.index');
         Route::post('tva/{periode}/liquider', [TvaController::class, 'liquider'])->name('tva.liquider');
