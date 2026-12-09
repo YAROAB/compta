@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
             'referentiel' => $organisation->referentiel->value,
             'referentiel_label' => $organisation->referentiel->label(),
             'devise' => $organisation->devise,
+            'role' => $request->user()->roleIn($organisation)?->value,
         ];
     }
 }
