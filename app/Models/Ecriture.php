@@ -52,6 +52,8 @@ class Ecriture extends Model
     /** Liquidation mensuelle de la TVA (OD générée). */
     public const NATURE_LIQUIDATION_TVA = 'liquidation_tva';
 
+    public const NATURE_A_NOUVEAUX = 'a_nouveaux';
+
     public function estValidee(): bool
     {
         return $this->statut === StatutPiece::Validee;

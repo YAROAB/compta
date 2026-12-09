@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
+use App\Actions\Comptabilite\CloturerExercice;
 use App\Actions\Comptabilite\CreerExercice;
 use App\Enums\StatutExercice;
 use App\Enums\StatutPeriode;
@@ -57,6 +58,8 @@ class ExerciceController extends Controller
 
         return Inertia::render('exercices/Show', [
             'exercice' => $this->presenter($exercice),
+            'peutCloturer' => $exercice->statut === StatutExercice::Ouvert
+                && $request->user()->can('gererExercices', $organisation),
             'peutVerrouiller' => $exercice->statut === StatutExercice::Ouvert
                 && $request->user()->can('gererExercices', $organisation),
             'periodes' => $exercice->periodes->map(fn (Periode $p) => [
@@ -69,6 +72,41 @@ class ExerciceController extends Controller
                 'statut_label' => $p->statut->label(),
             ]),
         ]);
+    }
+
+    /**
+     * Écran de pré-clôture : contrôles, résultat et exercice suivant.
+     */
+    public function cloture(Request $request, Exercice $exercice, CloturerExercice $cloturer): Response
+    {
+        $organisation = $this->organisation($request);
+        abort_unless($exercice->organisation_id === $organisation->id, 404);
+
+        $c = $cloturer->controles($exercice);
+
+        return Inertia::render('exercices/Cloture', [
+            'exercice' => $this->presenter($exercice),
+            'resultat' => $c['resultat'] / 100,
+            'suivant' => $c['suivant'] ? $this->presenter($c['suivant']) : null,
+            'controles' => $c['controles'],
+            'peutCloturer' => $exercice->statut === StatutExercice::Ouvert
+                && $request->user()->can('gererExercices', $organisation)
+                && collect($c['controles'])->every(fn (array $x) => $x['ok'] || ! $x['bloquant']),
+        ]);
+    }
+
+    public function cloturer(Request $request, Exercice $exercice, CloturerExercice $cloturer): RedirectResponse
+    {
+        $organisation = $this->organisation($request);
+        abort_unless($exercice->organisation_id === $organisation->id, 404);
+        Gate::authorize('gererExercices', $organisation);
+        $request->validate(['confirmation' => ['accepted']], ['confirmation.accepted' => 'Cochez la case de confirmation.']);
+
+        $suivant = $cloturer->handle($exercice, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Exercice {$exercice->libelle} clôturé. À-nouveaux reportés sur {$suivant->libelle}."]);
+
+        return to_route('exercices.show', $suivant);
     }
 
     /**
