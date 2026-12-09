@@ -9,7 +9,24 @@ Logiciel comptable web conforme aux référentiels OHADA : SYSCOHADA révisé (e
 - PostgreSQL 16 (montants en décimal exact)
 - PHPUnit, Pint, vue-tsc, GitHub Actions
 
-## Installation locale
+## Installation avec Docker
+
+Prérequis : Docker et Docker Compose.
+
+```bash
+git clone https://github.com/YAROAB/compta.git && cd compta
+UID=$(id -u) GID=$(id -g) docker compose up --build   # Linux ; sur macOS : docker compose up --build
+```
+
+Au premier démarrage, le conteneur crée `.env`, installe les dépendances PHP et JS, génère la clé et lance les migrations. L'application est sur http://localhost:8000, Vite sur le port 5173 et PostgreSQL sur le port 5432 (bases `compta` et `compta_test`, utilisateur et mot de passe `compta`).
+
+```bash
+docker compose exec app php artisan test --compact   # tests
+docker compose exec app php artisan migrate:fresh    # base vide
+docker compose down                                  # arrêt (-v efface la base)
+```
+
+## Installation locale sans Docker
 
 Prérequis : PHP 8.3 avec `pdo_pgsql` et `intl`, Composer 2, Node 22, PostgreSQL 16.
 
@@ -31,25 +48,17 @@ npm run check        # formatage et lint du front
 npm run types:check  # vérification TypeScript
 ```
 
-## Organisation du code
+## Organisation du code et conventions
 
-| Dossier                                       | Contenu                                                                |
-| --------------------------------------------- | ---------------------------------------------------------------------- |
-| `app/Enums`                                   | Référentiel, système comptable, régime fiscal, rôles, statuts          |
-| `app/Models`                                  | Organisation, Exercice, Periode, User                                  |
-| `app/Actions/Comptabilite`                    | Règles métier (création d'organisation, d'exercice et de ses périodes) |
-| `app/Http/Controllers/Comptabilite`           | Écrans comptables                                                      |
-| `resources/js/pages`                          | Pages Vue (organisations, exercices, tableau de bord)                  |
-| `public/sw.js`, `public/manifest.webmanifest` | PWA : installation et page hors connexion                              |
+Voir [CLAUDE.md](CLAUDE.md).
 
-## Feuille de route SYSCOHADA
+## Fonctionnalités
 
-1. **J0 Socle** : authentification, organisations multi-entités, exercices et périodes, PWA. ✅
-2. **J1 Plan de comptes** : plan SYSCOHADA révisé, comptes et tiers. ✅
-3. **J2 Journaux et saisie** : pièces, validation, numérotation, contre-passation.
-4. **J3 Consultation** : grand livre, balances, lettrage, exports.
-5. **J4 TVA Niger** : codes TVA, déclaration mensuelle.
-6. **J5 États financiers** : bilan, compte de résultat, TFT.
-7. **J6 Clôture** : verrouillage, clôture d'exercice, à-nouveaux, audit.
+- Organisations multi-entités, rôles, exercices et périodes, PWA.
+- Plans de comptes SYSCOHADA révisé et SYCEBNL, comptes et tiers.
+- Journaux, saisie, validation, contre-passation, lettrage, TVA (Niger).
+- Balance, grand livre, exports CSV, recettes et dépenses (système minimal de trésorerie).
+- Bilan, compte de résultat, tableau des flux de trésorerie, notes annexes.
+- Clôture d'exercice et à-nouveaux ; suivi des projets par bailleur et ligne budgétaire.
 
-Puis SYCEBNL et le suivi des projets de développement, sur le même noyau.
+Hors périmètre à ce jour : DSF (liasse fiscale) et paie.
