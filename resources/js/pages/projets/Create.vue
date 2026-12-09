@@ -11,6 +11,8 @@ defineOptions({
         breadcrumbs: [{ title: 'Projets', href: index() }],
     },
 });
+
+defineProps<{ comptesTresorerie: { value: string; label: string }[] }>();
 </script>
 
 <template>
@@ -27,7 +29,10 @@ defineOptions({
             class="space-y-6"
             v-slot="{ errors, processing }"
         >
-            <ProjetFields :errors="errors" />
+            <ProjetFields
+                :errors="errors"
+                :comptes-tresorerie="comptesTresorerie"
+            />
             <Button
                 type="submit"
                 class="w-full sm:w-auto"

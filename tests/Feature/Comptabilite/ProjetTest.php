@@ -218,4 +218,37 @@ class ProjetTest extends TestCase
 
         $this->actingAs($this->user)->get(route('projets.show', $projet))->assertNotFound();
     }
+
+    public function test_la_reconciliation_de_tresorerie_du_compte_dedie(): void
+    {
+        $this->actingAs($this->user)->put(route('projets.update', $this->projet), [
+            'code' => 'EAU-26', 'intitule' => 'Accès à l\'eau potable à Tillabéri',
+            'date_debut' => '2026-01-01', 'date_fin' => '2027-12-31',
+            'compte_tresorerie_id' => $this->compte('5212'),
+        ])->assertSessionHasNoErrors();
+
+        // Un compte hors trésorerie est refusé.
+        $this->actingAs($this->user)->put(route('projets.update', $this->projet), [
+            'code' => 'EAU-26', 'intitule' => 'Eau', 'date_debut' => '2026-01-01', 'date_fin' => '2027-12-31',
+            'compte_tresorerie_id' => $this->compte('6041'),
+        ])->assertSessionHasErrors('compte_tresorerie_id');
+
+        $this->saisir('2026-02-01', [['5212', 1000000, 0], ['711', 0, 1000000, 'p']]);
+        $this->saisir('2026-03-01', [['6041', 300000, 0, 'p', 'L1'], ['5212', 0, 300000]]);
+        // Facture non payée : emploi du projet, sans effet sur la banque.
+        $this->saisir('2026-03-15', [['6041', 100000, 0, 'p', 'L1'], ['4011', 0, 100000]]);
+
+        $r = $this->show(['au' => '2026-12-31', 'releve' => '690000'])['reconciliation'];
+        $this->assertSame('5212 Banque B', $r['compte']);
+        $this->assertEquals(0, $r['ouverture']);
+        $this->assertEquals(1000000, $r['encaissements']);
+        $this->assertEquals(300000, $r['decaissements']);
+        $this->assertEquals(700000, $r['cloture']);
+        $this->assertEquals(-10000, $r['ecart_releve']);
+        $this->assertEquals(600000, $r['disponible']);
+        $this->assertEquals(100000, $r['ecart_disponible']);
+
+        $csv = $this->actingAs($this->user)->get(route('projets.export', ['projet' => $this->projet, 'au' => '2026-12-31']))->streamedContent();
+        $this->assertStringContainsString('RÉCONCILIATION DE TRÉSORERIE', $csv);
+    }
 }

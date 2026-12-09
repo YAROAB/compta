@@ -13,7 +13,10 @@ defineOptions({
     },
 });
 
-defineProps<{ projet: Projet }>();
+defineProps<{
+    projet: Projet;
+    comptesTresorerie: { value: string; label: string }[];
+}>();
 </script>
 
 <template>
@@ -27,7 +30,11 @@ defineProps<{ projet: Projet }>();
             class="space-y-6"
             v-slot="{ errors, processing }"
         >
-            <ProjetFields :projet="projet" :errors="errors" />
+            <ProjetFields
+                :projet="projet"
+                :errors="errors"
+                :comptes-tresorerie="comptesTresorerie"
+            />
             <Button
                 type="submit"
                 class="w-full sm:w-auto"

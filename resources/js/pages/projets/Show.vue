@@ -59,25 +59,42 @@ const props = defineProps<{
         total_emplois: Totaux;
         solde: Totaux;
     };
-    onglet: 'execution' | 'ressources' | 'budget';
+    reconciliation: {
+        compte: string;
+        ouverture: number;
+        encaissements: number;
+        decaissements: number;
+        cloture: number;
+        releve: number | null;
+        ecart_releve: number | null;
+        disponible: number;
+        ecart_disponible: number;
+    } | null;
+    releve: string | null;
+    onglet: 'execution' | 'ressources' | 'tresorerie' | 'budget';
     peutModifier: boolean;
 }>();
 
 const onglets = [
     { cle: 'execution', titre: 'Exécution budgétaire' },
     { cle: 'ressources', titre: 'Ressources et emplois' },
+    { cle: 'tresorerie', titre: 'Réconciliation de trésorerie' },
     { cle: 'budget', titre: 'Budget' },
 ] as const;
 const onglet = ref(props.onglet);
 
 const { appliquer } = useFiltres(show(props.projet.id).url);
 
-function filtrer(champ: 'du' | 'au' | 'brouillard', valeur: string | boolean) {
-    const f = { ...props.filtres, [champ]: valeur };
+function filtrer(
+    champ: 'du' | 'au' | 'brouillard' | 'releve',
+    valeur: string | boolean,
+) {
+    const f = { ...props.filtres, releve: props.releve ?? '', [champ]: valeur };
     appliquer({
         du: f.du,
         au: f.au,
         brouillard: f.brouillard ? 1 : null,
+        releve: f.releve || null,
         onglet: onglet.value,
     });
 }
@@ -428,9 +445,126 @@ function supprimer(l: LigneBudget) {
             </table>
             <p class="text-xs text-muted-foreground print:hidden">
                 Ressources : fonds reçus imputés au projet (subventions, fonds
-                des bailleurs, comptes 1, 4 et 7). Imputez au projet la ligne de
-                financement lors de la réception des fonds.
+                des bailleurs, comptes 1, 4 et 7). Emplois : charges (hors 68 et
+                69) et immobilisations imputées. Règles internes par défaut : le
+                bailleur peut imposer ses propres règles d'éligibilité, de
+                période et de cofinancement.
             </p>
+        </template>
+
+        <template v-else-if="onglet === 'tresorerie'">
+            <p
+                v-if="!reconciliation"
+                class="rounded-xl border p-3 text-sm text-muted-foreground"
+            >
+                Aucun compte bancaire dédié. Choisissez-le dans la fiche du
+                projet (Modifier).
+            </p>
+            <template v-else>
+                <table class="w-full text-sm tabular-nums print:text-[9pt]">
+                    <tbody class="divide-y">
+                        <tr>
+                            <td class="p-1.5 text-muted-foreground" colspan="2">
+                                Compte {{ reconciliation.compte }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5">
+                                Solde au {{ formatDate(filtres.du) }}
+                            </td>
+                            <td class="p-1.5 text-right">
+                                {{ formatMontant(reconciliation.ouverture) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5">+ Encaissements</td>
+                            <td class="p-1.5 text-right">
+                                {{
+                                    formatMontant(reconciliation.encaissements)
+                                }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5">− Décaissements</td>
+                            <td class="p-1.5 text-right">
+                                {{
+                                    formatMontant(reconciliation.decaissements)
+                                }}
+                            </td>
+                        </tr>
+                        <tr class="font-semibold">
+                            <td class="p-1.5">
+                                Solde comptable au {{ formatDate(filtres.au) }}
+                            </td>
+                            <td class="p-1.5 text-right">
+                                {{ formatMontant(reconciliation.cloture) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5">
+                                Solde selon le relevé bancaire
+                            </td>
+                            <td class="p-1.5 text-right">
+                                <Input
+                                    :model-value="releve ?? ''"
+                                    inputmode="decimal"
+                                    aria-label="Solde selon le relevé bancaire"
+                                    class="ml-auto h-8 w-32 text-right print:hidden"
+                                    @change="
+                                        (e: Event) =>
+                                            filtrer(
+                                                'releve',
+                                                (e.target as HTMLInputElement)
+                                                    .value,
+                                            )
+                                    "
+                                />
+                                <span class="hidden print:inline">{{
+                                    reconciliation.releve === null
+                                        ? ''
+                                        : formatMontant(reconciliation.releve)
+                                }}</span>
+                            </td>
+                        </tr>
+                        <tr v-if="reconciliation.ecart_releve !== null">
+                            <td class="p-1.5">
+                                Écart à justifier (chèques non encaissés,
+                                frais…)
+                            </td>
+                            <td
+                                :class="[
+                                    'p-1.5 text-right font-semibold',
+                                    reconciliation.ecart_releve !== 0 &&
+                                        'text-destructive',
+                                ]"
+                            >
+                                {{ formatMontant(reconciliation.ecart_releve) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5">
+                                Fonds disponibles selon ressources et emplois
+                            </td>
+                            <td class="p-1.5 text-right">
+                                {{ formatMontant(reconciliation.disponible) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5">
+                                Différence avec la trésorerie (dettes, créances,
+                                opérations non imputées)
+                            </td>
+                            <td class="p-1.5 text-right">
+                                {{
+                                    formatMontant(
+                                        reconciliation.ecart_disponible,
+                                    )
+                                }}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </template>
         </template>
 
         <!-- Budget -->

@@ -137,6 +137,7 @@ export type Projet = {
     intitule: string;
     bailleur: string | null;
     convention: string | null;
+    compte_tresorerie_id: number | null;
     date_debut: string;
     date_fin: string;
     actif: boolean;

@@ -107,6 +107,51 @@ class SuiviProjet
      *
      * @return Collection<int, int>
      */
+    /**
+     * Tableau de réconciliation de trésorerie du compte dédié au projet :
+     * solde d'ouverture, encaissements, décaissements, solde de clôture
+     * comptable, comparé au relevé bancaire (s'il est saisi) et aux fonds
+     * disponibles selon le tableau ressources-emplois. Centimes.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function reconciliation(Projet $projet, CarbonInterface $du, CarbonInterface $au, bool $brouillard = false, ?int $releve = null): ?array
+    {
+        $compte = $projet->compteTresorerie;
+
+        if ($compte === null) {
+            return null;
+        }
+
+        $base = fn () => DB::table('lignes_ecriture as l')
+            ->join('ecritures as e', 'e.id', '=', 'l.ecriture_id')
+            ->where('e.organisation_id', $projet->organisation_id)
+            ->where('l.compte_id', $compte->id)
+            ->when(! $brouillard, fn ($q) => $q->where('e.statut', StatutPiece::Validee->value));
+
+        $ouverture = Mouvements::centimesSignes((string) $base()
+            ->where('e.date', '<', $du->toDateString())
+            ->selectRaw('coalesce(sum(l.debit - l.credit), 0)::text as s')->value('s'));
+        $flux = $base()->whereBetween('e.date', [$du->toDateString(), $au->toDateString()])
+            ->selectRaw('coalesce(sum(l.debit), 0)::text as entrees, coalesce(sum(l.credit), 0)::text as sorties')->first();
+        $encaissements = Montant::enCentimes((string) $flux->entrees);
+        $decaissements = Montant::enCentimes((string) $flux->sorties);
+        $cloture = $ouverture + $encaissements - $decaissements;
+        $disponible = $this->ressourcesEmplois($projet, $projet->date_debut, $au, $brouillard)['solde']['cumul'];
+
+        return [
+            'compte' => "{$compte->numero} {$compte->libelle}",
+            'ouverture' => $ouverture,
+            'encaissements' => $encaissements,
+            'decaissements' => $decaissements,
+            'cloture' => $cloture,
+            'releve' => $releve,
+            'ecart_releve' => $releve === null ? null : $releve - $cloture,
+            'disponible' => $disponible,
+            'ecart_disponible' => $cloture - $disponible,
+        ];
+    }
+
     private function emplois(Projet $projet, CarbonInterface $du, CarbonInterface $au, bool $brouillard): Collection
     {
         return $this->lignes($projet, $du, $au, $brouillard)
