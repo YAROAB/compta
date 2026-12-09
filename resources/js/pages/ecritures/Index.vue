@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronRight, Plus, ScanText, Search } from '@lucide/vue';
 import { ref, watch } from 'vue';
+import BoutonsExport from '@/components/BoutonsExport.vue';
 import Heading from '@/components/Heading.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import Pagination from '@/components/Pagination.vue';
@@ -12,6 +13,7 @@ import { useFiltres } from '@/composables/useFiltres';
 import { formatDate, formatMontant } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { create, index, show } from '@/routes/ecritures';
+import { journal as exporterJournal } from '@/routes/exports';
 import { create as createPiece } from '@/routes/pieces';
 import type { Option, Pagine } from '@/types';
 
@@ -31,6 +33,21 @@ type Ligne = {
     montant: string;
     statut: 'brouillard' | 'validee';
 };
+
+/** Journal de l'exercice filtré ; brouillard inclus seulement s'il est affiché. */
+function lienJournal(format: 'xlsx' | 'pdf'): string {
+    return exporterJournal(format, {
+        query: {
+            ...(props.filtres.exercice
+                ? { exercice: props.filtres.exercice }
+                : {}),
+            ...(props.filtres.journal
+                ? { journal: props.filtres.journal }
+                : {}),
+            ...(props.filtres.statut === 'validee' ? {} : { brouillard: 1 }),
+        },
+    }).url;
+}
 
 type Filtres = {
     exercice: number | null;
@@ -128,6 +145,26 @@ function filtrer(champ: keyof Filtres, valeur: string | null) {
                     class="pl-9"
                 />
             </div>
+        </div>
+
+        <div
+            v-if="filtres.exercice"
+            class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
+        >
+            <span>
+                {{
+                    filtres.journal ? 'Journal sélectionné' : 'Journal général'
+                }}
+                de l'exercice{{
+                    filtres.statut === 'validee'
+                        ? ' (écritures validées)'
+                        : ', brouillard inclus'
+                }}
+            </span>
+            <BoutonsExport
+                :excel="lienJournal('xlsx')"
+                :pdf="lienJournal('pdf')"
+            />
         </div>
 
         <nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">

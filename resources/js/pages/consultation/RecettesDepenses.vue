@@ -6,6 +6,7 @@ import FiltrePeriode from '@/components/FiltrePeriode.vue';
 import Heading from '@/components/Heading.vue';
 import { formatDate, formatMontant } from '@/lib/format';
 import { recettesDepenses } from '@/routes';
+import { recettesDepenses as exporterRecettesDepenses } from '@/routes/exports';
 import { exportMethod } from '@/routes/recettes-depenses';
 import type { ExerciceOption, FiltresPeriode } from '@/types';
 
@@ -97,6 +98,10 @@ const sections = computed(() =>
             :exercices="exercices"
             :filtres="filtres"
             :export="exportMethod({ query }).url"
+            :exports="{
+                excel: exporterRecettesDepenses('xlsx', { query }).url,
+                pdf: exporterRecettesDepenses('pdf', { query }).url,
+            }"
         />
 
         <template v-if="etat">

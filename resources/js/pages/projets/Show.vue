@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { Download, Pencil, Plus, Printer, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import ProjetController from '@/actions/App/Http/Controllers/Comptabilite/ProjetController';
+import BoutonsExport from '@/components/BoutonsExport.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { useFiltres } from '@/composables/useFiltres';
 import { formatDate, formatMontant } from '@/lib/format';
 import { versSaisie } from '@/lib/montant';
 import { cn } from '@/lib/utils';
+import { projet as exporterProjet } from '@/routes/exports';
 import { edit, exportMethod, index, show } from '@/routes/projets';
 import type { Projet } from '@/types';
 
@@ -109,6 +111,20 @@ const lienExport = computed(
             },
         }).url,
 );
+
+function lienRapport(format: 'xlsx' | 'pdf'): string {
+    return exporterProjet(
+        { projet: props.projet.id, format },
+        {
+            query: {
+                du: props.filtres.du,
+                au: props.filtres.au,
+                ...(props.filtres.brouillard ? { brouillard: 1 } : {}),
+                ...(props.releve ? { releve: props.releve } : {}),
+            },
+        },
+    ).url;
+}
 
 function imprimer() {
     window.print();
@@ -223,7 +239,11 @@ function supprimer(l: LigneBudget) {
                     />
                     Inclure le brouillard
                 </label>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap gap-2">
+                    <BoutonsExport
+                        :excel="lienRapport('xlsx')"
+                        :pdf="lienRapport('pdf')"
+                    />
                     <Button variant="outline" size="sm" as-child>
                         <a :href="lienExport"><Download />CSV</a>
                     </Button>

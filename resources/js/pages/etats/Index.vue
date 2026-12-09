@@ -2,6 +2,7 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { FileText, Printer, TriangleAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import BoutonsExport from '@/components/BoutonsExport.vue';
 import Heading from '@/components/Heading.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { useFiltres } from '@/composables/useFiltres';
 import { formatDate, formatMontant } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { index, notes } from '@/routes/etats';
+import { etatsFinanciers as exporterEtats } from '@/routes/exports';
 import type { ExerciceOption, FiltresPeriode } from '@/types';
 
 defineOptions({
@@ -102,6 +104,16 @@ function changer(
     });
 }
 
+const exportQuery = computed(() =>
+    props.filtres
+        ? {
+              exercice: props.filtres.exercice,
+              au: props.filtres.au,
+              ...(props.filtres.brouillard ? { brouillard: 1 } : {}),
+          }
+        : {},
+);
+
 function imprimer() {
     window.print();
 }
@@ -146,7 +158,7 @@ const m = (v: number | null) =>
                         "
                     />
                 </div>
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <label class="flex items-center gap-2 text-sm">
                         <input
                             type="checkbox"
@@ -162,7 +174,16 @@ const m = (v: number | null) =>
                         />
                         Inclure le brouillard
                     </label>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
+                        <BoutonsExport
+                            :excel="
+                                exporterEtats('xlsx', { query: exportQuery })
+                                    .url
+                            "
+                            :pdf="
+                                exporterEtats('pdf', { query: exportQuery }).url
+                            "
+                        />
                         <Button as-child variant="outline" size="sm">
                             <Link
                                 :href="

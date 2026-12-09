@@ -87,6 +87,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('etats-financiers', [EtatsController::class, 'index'])->name('etats.index');
         Route::get('etats-financiers/notes', [EtatsController::class, 'notes'])->name('etats.notes');
         Route::put('exercices/{exercice}/notes/{code}', [EtatsController::class, 'enregistrerNote'])->name('etats.notes.update');
+        require __DIR__.'/exports.php';
 
         Route::get('tva', [TvaController::class, 'index'])->name('tva.index');
         Route::post('tva/{periode}/liquider', [TvaController::class, 'liquider'])->name('tva.liquider');

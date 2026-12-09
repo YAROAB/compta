@@ -8,6 +8,7 @@ import { useFiltres } from '@/composables/useFiltres';
 import { formatDate, formatMontant } from '@/lib/format';
 import { grandLivre } from '@/routes';
 import { show } from '@/routes/ecritures';
+import { grandLivre as exporterGrandLivre } from '@/routes/exports';
 import { exportMethod } from '@/routes/grand-livre';
 import { index as lettrage } from '@/routes/lettrage';
 import type { CompteCompact, ExerciceOption, FiltresPeriode } from '@/types';
@@ -97,19 +98,44 @@ const s = (v: number) =>
                 :filtres="filtres"
                 :extra="{ compte: compte?.id ?? null }"
                 :export="exportMethod({ query }).url"
+                :exports="{
+                    excel: exporterGrandLivre('xlsx', { query }).url,
+                    pdf: exporterGrandLivre('pdf', { query }).url,
+                }"
             />
             <p class="-mt-2 text-xs text-muted-foreground print:hidden">
-                Le CSV contient le grand livre de tous les comptes mouvementés.
-                <a
-                    v-if="compte"
-                    :href="
-                        exportMethod({ query: { ...query, compte: compte.id } })
-                            .url
-                    "
-                    class="underline"
-                >
-                    Exporter seulement le {{ compte.numero }}
-                </a>
+                Les exports contiennent le grand livre de tous les comptes
+                mouvementés.
+                <template v-if="compte">
+                    Seulement le {{ compte.numero }} :
+                    <a
+                        :href="
+                            exportMethod({
+                                query: { ...query, compte: compte.id },
+                            }).url
+                        "
+                        class="underline"
+                        >CSV</a
+                    >,
+                    <a
+                        :href="
+                            exporterGrandLivre('xlsx', {
+                                query: { ...query, compte: compte.id },
+                            }).url
+                        "
+                        class="underline"
+                        >Excel</a
+                    >,
+                    <a
+                        :href="
+                            exporterGrandLivre('pdf', {
+                                query: { ...query, compte: compte.id },
+                            }).url
+                        "
+                        class="underline"
+                        >PDF</a
+                    >.
+                </template>
                 <template v-if="compte?.lettrable">
                     ·
                     <Link
