@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  * @property string $libelle
  * @property string $montant
  * @property StatutPiece $statut
+ * @property string|null $nature
+ * @property string|null $cle_nature
  * @property int|null $contrepassation_de_id
  * @property int|null $cree_par
  * @property int|null $validee_par
@@ -33,7 +35,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'exercice_id', 'periode_id', 'journal_id', 'numero', 'date', 'reference', 'libelle',
-    'montant', 'statut', 'contrepassation_de_id', 'cree_par', 'validee_par', 'validee_le',
+    'montant', 'statut', 'nature', 'cle_nature', 'contrepassation_de_id', 'cree_par', 'validee_par', 'validee_le',
 ])]
 class Ecriture extends Model
 {
@@ -46,6 +48,9 @@ class Ecriture extends Model
             'validee_le' => 'datetime',
         ];
     }
+
+    /** Liquidation mensuelle de la TVA (OD générée). */
+    public const NATURE_LIQUIDATION_TVA = 'liquidation_tva';
 
     public function estValidee(): bool
     {

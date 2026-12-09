@@ -13,6 +13,7 @@ import {
     BookOpen,
     Link2,
     Scale,
+    Receipt,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -54,6 +55,7 @@ import { index as ecritures } from '@/routes/ecritures';
 import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
 import { index as lettrage } from '@/routes/lettrage';
+import { index as tva } from '@/routes/tva';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { BreadcrumbItem, NavItem } from '@/types';
@@ -79,6 +81,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
+    { title: 'TVA', href: tva(), icon: Receipt },
     { title: 'Journaux', href: journaux(), icon: Library },
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },

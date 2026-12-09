@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
 import { Plus, Scale, Trash2 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import CompteSelect from '@/components/CompteSelect.vue';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
@@ -16,6 +16,7 @@ import type {
     EcritureSaisie,
     JournalSaisie,
     LigneSaisie,
+    TaxeSaisie,
     TiersSaisie,
 } from '@/types';
 
@@ -25,12 +26,20 @@ const props = defineProps<{
     journaux: JournalSaisie[];
     comptes: CompteCompact[];
     tiers: TiersSaisie[];
+    taxes: TaxeSaisie[];
     creation?: boolean;
 }>();
 
+let compteur = 0;
+const nouvelleCle = () => `l${++compteur}`;
+
 const ligneVide = (compte_id: number | null = null): LigneSaisie => ({
+    cle: nouvelleCle(),
+    source: null,
     compte_id,
     tiers_id: null,
+    taxe_id: null,
+    base_taxe: '',
     libelle: '',
     debit: '',
     credit: '',
@@ -41,7 +50,11 @@ const journalParId = (id: number | null) =>
 
 function lignesInitiales(): LigneSaisie[] {
     if (props.valeurs.lignes.length > 0) {
-        return props.valeurs.lignes.map((l) => ({ ...l }));
+        return props.valeurs.lignes.map((l) => ({
+            ...l,
+            cle: nouvelleCle(),
+            source: null,
+        }));
     }
 
     // Journal de banque ou de caisse : la première ligne porte son compte.
@@ -129,12 +142,92 @@ const totalCredit = computed(() =>
 const ecart = computed(() => totalDebit.value - totalCredit.value);
 const equilibree = computed(() => ecart.value === 0 && totalDebit.value > 0);
 
+/* ---------- TVA ---------- */
+
+const numeroParId = computed(
+    () => new Map(props.comptes.map(([id, numero]) => [id, numero])),
+);
+const taxeParId = (id: number | null | undefined) =>
+    props.taxes.find((t) => t.id === id) ?? null;
+
+/** Compte de charge, de produit ou d'immobilisation : TVA possible. */
+function soumisATva(ligne: LigneSaisie) {
+    const numero = numeroParId.value.get(ligne.compte_id ?? 0) ?? '';
+
+    return (
+        props.taxes.length > 0 &&
+        ['2', '6', '7'].includes(numero[0] ?? '') &&
+        !form.lignes.some((l) => l.source === ligne.cle)
+    );
+}
+
+const optionsTaxes = computed(() =>
+    props.taxes.map((t) => ({ value: String(t.id), label: t.libelle })),
+);
+
+/** Montant de TVA arrondi au franc (pas de centimes en XOF). */
+function calculerTva(base: number, taux: number) {
+    return Math.round((base * taux) / 100 / 100) * 100;
+}
+
+function synchroniserTva(tva: LigneSaisie) {
+    const ht = form.lignes.find((l) => l.cle === tva.source);
+    const taxe = taxeParId(tva.taxe_id);
+
+    if (!ht || !taxe) {
+        return;
+    }
+
+    const auCredit = ht.credit.trim() !== '';
+    const base = enCentimes(auCredit ? ht.credit : ht.debit);
+    const montant = versSaisie(calculerTva(base, taxe.taux));
+    const compte = auCredit
+        ? taxe.compte_collecte_id
+        : taxe.compte_deductible_id;
+
+    tva.base_taxe = versSaisie(base);
+    tva.compte_id = compte;
+    tva.debit = auCredit ? '' : montant;
+    tva.credit = auCredit ? montant : '';
+}
+
+function ajouterTva(index: number, valeur: string) {
+    const taxe = taxeParId(Number(valeur));
+    const ht = form.lignes[index];
+
+    if (!taxe || !ht) {
+        return;
+    }
+
+    form.lignes.splice(index + 1, 0, {
+        ...ligneVide(),
+        source: ht.cle,
+        taxe_id: taxe.id,
+    });
+    synchroniserTva(form.lignes[index + 1]);
+}
+
+function detacherTva(ligne: LigneSaisie) {
+    ligne.taxe_id = null;
+    ligne.base_taxe = '';
+    ligne.source = null;
+}
+
+// Une ligne de TVA suit le montant hors taxe de sa ligne d'origine.
+watch(
+    () => form.lignes.map((l) => [l.cle, l.debit, l.credit].join('|')),
+    () => form.lignes.filter((l) => l.source).forEach(synchroniserTva),
+);
+
 function ajouterLigne() {
     form.lignes.push(ligneVide());
 }
 
 function retirerLigne(index: number) {
-    form.lignes.splice(index, 1);
+    const [retiree] = form.lignes.splice(index, 1);
+    form.lignes = form.lignes.filter(
+        (l) => !retiree?.cle || l.source !== retiree.cle,
+    );
 
     if (form.lignes.length < 2) {
         ajouterLigne();
@@ -266,7 +359,22 @@ function enregistrer(apres = '') {
                         :invalide="!!erreurLigne(i, 'compte_id')"
                         @update:model-value="(c) => changerCompte(ligne, c)"
                     />
+                    <p
+                        v-if="ligne.taxe_id"
+                        class="flex items-center gap-2 text-xs text-muted-foreground"
+                    >
+                        {{ taxeParId(ligne.taxe_id)?.libelle ?? 'TVA' }} · base
+                        {{ ligne.base_taxe }}
+                        <button
+                            type="button"
+                            class="underline"
+                            @click="detacherTva(ligne)"
+                        >
+                            détacher
+                        </button>
+                    </p>
                     <InputError :message="erreurLigne(i, 'compte_id')" />
+                    <InputError :message="erreurLigne(i, 'taxe_id')" />
                 </div>
 
                 <div class="grid gap-1">
@@ -342,16 +450,27 @@ function enregistrer(apres = '') {
                     />
                 </div>
 
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    class="justify-self-end text-muted-foreground"
-                    :aria-label="`Retirer la ligne ${i + 1}`"
-                    @click="retirerLigne(i)"
-                >
-                    <Trash2 /><span class="md:sr-only">Retirer</span>
-                </Button>
+                <div class="flex items-center justify-end gap-1">
+                    <NativeSelect
+                        v-if="soumisATva(ligne)"
+                        model-value=""
+                        :options="optionsTaxes"
+                        placeholder="+ TVA"
+                        class="h-8 w-28 text-sm"
+                        :aria-label="`Ajouter la TVA à la ligne ${i + 1}`"
+                        @update:model-value="(v) => ajouterTva(i, v)"
+                    />
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        class="justify-self-end text-muted-foreground"
+                        :aria-label="`Retirer la ligne ${i + 1}`"
+                        @click="retirerLigne(i)"
+                    >
+                        <Trash2 /><span class="md:sr-only">Retirer</span>
+                    </Button>
+                </div>
             </div>
 
             <InputError :message="form.errors.lignes" />

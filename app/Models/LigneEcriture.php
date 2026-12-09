@@ -15,13 +15,15 @@ use Illuminate\Support\Carbon;
  * @property int $ordre
  * @property int $compte_id
  * @property int|null $tiers_id
+ * @property int|null $taxe_id
+ * @property string|null $base_taxe
  * @property string|null $libelle
  * @property string $debit
  * @property string $credit
  * @property string|null $lettrage
  * @property Carbon|null $lettree_le
  */
-#[Fillable(['ordre', 'compte_id', 'tiers_id', 'libelle', 'debit', 'credit'])]
+#[Fillable(['ordre', 'compte_id', 'tiers_id', 'taxe_id', 'libelle', 'debit', 'credit', 'base_taxe'])]
 class LigneEcriture extends Model
 {
     protected $table = 'lignes_ecriture';
@@ -31,6 +33,7 @@ class LigneEcriture extends Model
         return [
             'debit' => 'decimal:2',
             'credit' => 'decimal:2',
+            'base_taxe' => 'decimal:2',
             'lettree_le' => 'datetime',
         ];
     }
@@ -49,6 +52,14 @@ class LigneEcriture extends Model
     public function compte(): BelongsTo
     {
         return $this->belongsTo(Compte::class);
+    }
+
+    /**
+     * @return BelongsTo<Taxe, $this>
+     */
+    public function taxe(): BelongsTo
+    {
+        return $this->belongsTo(Taxe::class);
     }
 
     /**

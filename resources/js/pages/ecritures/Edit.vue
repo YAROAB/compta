@@ -8,6 +8,7 @@ import type {
     CompteCompact,
     EcritureSaisie,
     JournalSaisie,
+    TaxeSaisie,
     TiersSaisie,
 } from '@/types';
 
@@ -23,6 +24,7 @@ defineProps<{
     journaux: JournalSaisie[];
     comptes: CompteCompact[];
     tiers: TiersSaisie[];
+    taxes: TaxeSaisie[];
 }>();
 </script>
 
@@ -41,6 +43,7 @@ defineProps<{
             :journaux="journaux"
             :comptes="comptes"
             :tiers="tiers"
+            :taxes="taxes"
         />
     </div>
 </template>

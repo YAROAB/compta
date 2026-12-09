@@ -87,6 +87,14 @@ class Organisation extends Model
     }
 
     /**
+     * @return HasMany<Taxe, $this>
+     */
+    public function taxes(): HasMany
+    {
+        return $this->hasMany(Taxe::class);
+    }
+
+    /**
      * @return HasMany<Ecriture, $this>
      */
     public function ecritures(): HasMany

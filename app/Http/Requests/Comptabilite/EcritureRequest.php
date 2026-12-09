@@ -52,6 +52,11 @@ class EcritureRequest extends FormRequest
                 'nullable',
                 Rule::exists('tiers', 'id')->where('organisation_id', $organisation->id)->where('actif', true),
             ],
+            'lignes.*.taxe_id' => [
+                'nullable',
+                Rule::exists('taxes', 'id')->where('organisation_id', $organisation->id)->where('actif', true),
+            ],
+            'lignes.*.base_taxe' => ['nullable'],
             'lignes.*.libelle' => ['nullable', 'string', 'max:255'],
             'lignes.*.debit' => ['nullable'],
             'lignes.*.credit' => ['nullable'],
@@ -69,6 +74,7 @@ class EcritureRequest extends FormRequest
             'lignes.*.compte_id.required' => 'Choisissez un compte.',
             'lignes.*.compte_id.exists' => 'Ce compte n\'est pas ouvert à la saisie.',
             'lignes.*.tiers_id.exists' => 'Ce tiers est introuvable ou inactif.',
+            'lignes.*.taxe_id.exists' => 'Ce code de TVA est introuvable ou inactif.',
             'journal_id.exists' => 'Ce journal est introuvable ou inactif.',
         ];
     }
@@ -114,6 +120,7 @@ class EcritureRequest extends FormRequest
                 }
 
                 $this->verifierTiers($validator);
+                $this->verifierTaxes($validator);
 
                 if ($debit !== $credit) {
                     $ecart = number_format(abs($debit - $credit) / 100, 2, ',', ' ');
@@ -142,6 +149,34 @@ class EcritureRequest extends FormRequest
         }
     }
 
+    /**
+     * Une ligne de TVA porte sur le compte de son code et rappelle sa base.
+     */
+    private function verifierTaxes(Validator $validator): void
+    {
+        $lignes = collect((array) $this->input('lignes', []));
+        $taxes = $this->organisation()->taxes()
+            ->whereIn('id', $lignes->pluck('taxe_id')->filter())
+            ->get(['id', 'compte_collecte_id', 'compte_deductible_id'])
+            ->keyBy('id');
+
+        foreach ($lignes as $i => $ligne) {
+            $taxe = $taxes->get((int) ($ligne['taxe_id'] ?? 0));
+
+            if ($taxe === null) {
+                continue;
+            }
+
+            if (! in_array((int) $ligne['compte_id'], [$taxe->compte_collecte_id, $taxe->compte_deductible_id], true)) {
+                $validator->errors()->add("lignes.$i.taxe_id", 'La TVA se saisit sur le compte de TVA de ce code.');
+            }
+
+            if (! Montant::estValide($ligne['base_taxe'] ?? null) || Montant::enCentimes($ligne['base_taxe'] ?? null) === 0) {
+                $validator->errors()->add("lignes.$i.taxe_id", 'Indiquez la base hors taxe de cette TVA.');
+            }
+        }
+    }
+
     public function dateEcriture(): Carbon
     {
         return Carbon::createFromFormat('Y-m-d', (string) $this->input('date'))->startOfDay();
@@ -150,13 +185,15 @@ class EcritureRequest extends FormRequest
     /**
      * Lignes normalisées, montants en centimes.
      *
-     * @return list<array{compte_id: int, tiers_id: int|null, libelle: string|null, debit: int, credit: int}>
+     * @return list<array{compte_id: int, tiers_id: int|null, taxe_id: int|null, base_taxe: int|null, libelle: string|null, debit: int, credit: int}>
      */
     public function lignes(): array
     {
         return array_map(fn (array $l) => [
             'compte_id' => (int) $l['compte_id'],
             'tiers_id' => isset($l['tiers_id']) && $l['tiers_id'] !== '' ? (int) $l['tiers_id'] : null,
+            'taxe_id' => isset($l['taxe_id']) && $l['taxe_id'] !== '' ? (int) $l['taxe_id'] : null,
+            'base_taxe' => isset($l['taxe_id']) && $l['taxe_id'] !== '' ? Montant::enCentimes($l['base_taxe'] ?? null) : null,
             'libelle' => isset($l['libelle']) && trim((string) $l['libelle']) !== '' ? trim((string) $l['libelle']) : null,
             'debit' => Montant::enCentimes($l['debit'] ?? null),
             'credit' => Montant::enCentimes($l['credit'] ?? null),

@@ -36,6 +36,9 @@ class ContrePasserEcriture
         $lignes = $origine->lignes->map(fn ($l) => [
             'compte_id' => $l->compte_id,
             'tiers_id' => $l->tiers_id,
+            'taxe_id' => $l->taxe_id,
+            // Base négative impossible : la contre-passation garde la base et inverse les sens.
+            'base_taxe' => $l->base_taxe !== null ? Montant::enCentimes($l->base_taxe) : null,
             'libelle' => $l->libelle,
             'debit' => Montant::enCentimes($l->credit),
             'credit' => Montant::enCentimes($l->debit),

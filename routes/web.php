@@ -9,6 +9,7 @@ use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\TiersController;
+use App\Http\Controllers\Comptabilite\TvaController;
 use App\Http\Middleware\EnsureOrganisationSelected;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('grand-livre/export', [ConsultationController::class, 'exporterGrandLivre'])->name('grand-livre.export');
         Route::get('balance', [ConsultationController::class, 'balance'])->name('balance');
         Route::get('balance/export', [ConsultationController::class, 'exporterBalance'])->name('balance.export');
+
+        Route::get('tva', [TvaController::class, 'index'])->name('tva.index');
+        Route::post('tva/{periode}/liquider', [TvaController::class, 'liquider'])->name('tva.liquider');
+        Route::post('taxes', [TvaController::class, 'storeTaxe'])->name('taxes.store');
+        Route::put('taxes/{taxe}', [TvaController::class, 'updateTaxe'])->name('taxes.update');
 
         Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
