@@ -38,8 +38,8 @@ const organisation = computed(() => page.props.organisation);
 const aVenir = [
     {
         icon: FileSpreadsheet,
-        titre: 'TFT et notes annexes',
-        texte: 'Tableau des flux de trésorerie et annexes.',
+        titre: 'Notes annexes',
+        texte: 'Annexes des états financiers.',
     },
 ];
 </script>

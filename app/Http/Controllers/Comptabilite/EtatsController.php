@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Comptabilite;
 
 use App\Etats\EtatsFinanciers;
+use App\Etats\TableauFluxTresorerie;
 use App\Http\Controllers\Controller;
 use App\Models\Exercice;
 use App\Models\Organisation;
@@ -14,20 +15,27 @@ use Inertia\Response;
 
 class EtatsController extends Controller
 {
-    public function __construct(private EtatsFinanciers $etats) {}
+    public function __construct(private EtatsFinanciers $etats, private TableauFluxTresorerie $tft) {}
 
     public function index(Request $request): Response
     {
         $organisation = $request->user()->currentOrganisation;
         $periode = PeriodeConsultation::depuis($request, $organisation);
         $n = $periode ? $this->etats->handle($periode) : null;
+        $tft = $periode ? $this->tft->handle($periode) : null;
         $precedent = $periode ? $this->precedent($organisation, $periode->exercice) : null;
-        $n1 = $precedent ? $this->etats->handle(new PeriodeConsultation(
+        $periodeN1 = $precedent ? new PeriodeConsultation(
             $precedent,
             CarbonImmutable::parse($precedent->date_debut),
             CarbonImmutable::parse($precedent->date_fin),
             false,
-        )) : null;
+        ) : null;
+        $n1 = $periodeN1 ? $this->etats->handle($periodeN1) : null;
+        $tftN1 = $periodeN1 ? $this->tft->handle($periodeN1) : null;
+        $enLignes = fn (?array $t) => $t === null ? null : array_map(
+            fn (array $l) => [...$l, 'brut' => $l['valeur'], 'amort' => 0, 'net' => $l['valeur']],
+            $t,
+        );
 
         return Inertia::render('etats/Index', [
             'referentiel' => $organisation->referentiel->value,
@@ -43,6 +51,7 @@ class EtatsController extends Controller
                 'actif' => $this->fusionner($n['actif'], $n1['actif'] ?? null),
                 'passif' => $this->fusionner($n['passif'], $n1['passif'] ?? null),
                 'resultat' => $this->fusionner($n['resultat'], $n1['resultat'] ?? null),
+                'tft' => $this->fusionner($enLignes($tft), $enLignes($tftN1)),
                 'non_classes' => array_map(fn ($c) => [...$c, 'solde' => $c['solde'] / 100], $n['non_classes']),
             ] : null,
         ]);
