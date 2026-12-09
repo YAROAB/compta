@@ -33,6 +33,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('exercices/{exercice}', [ExerciceController::class, 'show'])->name('exercices.show');
         Route::get('exercices/{exercice}/cloture', [ExerciceController::class, 'cloture'])->name('exercices.cloture');
         Route::post('exercices/{exercice}/cloturer', [ExerciceController::class, 'cloturer'])->name('exercices.cloturer');
+        Route::post('exercices/{exercice}/affecter', [ExerciceController::class, 'affecter'])->name('exercices.affecter');
+        Route::post('exercices/{exercice}/rouvrir', [ExerciceController::class, 'rouvrir'])->name('exercices.rouvrir');
         Route::post('periodes/{periode}/basculer', [ExerciceController::class, 'basculerPeriode'])->name('periodes.basculer');
 
         Route::get('comptes', [CompteController::class, 'index'])->name('comptes.index');

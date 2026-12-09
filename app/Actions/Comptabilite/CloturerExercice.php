@@ -8,6 +8,7 @@ use App\Enums\StatutPeriode;
 use App\Enums\StatutPiece;
 use App\Enums\TypeJournal;
 use App\Models\Ecriture;
+use App\Models\EvenementExercice;
 use App\Models\Exercice;
 use App\Models\User;
 use App\Queries\Mouvements;
@@ -20,22 +21,22 @@ use Illuminate\Validation\ValidationException;
 /**
  * Clôture définitive d'un exercice : reprise des soldes de bilan (classes 1
  * à 5, détaillés par tiers) en à-nouveaux validés au premier jour de
- * l'exercice suivant, résultat porté en instance d'affectation (1301 ou
- * 1309 en SYSCOHADA, 128 en SYCEBNL), puis verrouillage de tous les mois.
+ * l'exercice suivant, résultat net constaté en 131 (bénéfice, excédent) ou
+ * 139 (perte, déficit), puis verrouillage de tous les mois. L'affectation
+ * du résultat est une opération distincte, sur décision de l'organe
+ * compétent (AffecterResultat).
  */
 class CloturerExercice
 {
     /**
-     * Comptes du résultat en instance d'affectation : [bénéfice, perte].
+     * Comptes du résultat net de l'exercice : [bénéfice ou excédent, perte
+     * ou déficit]. Identiques en SYSCOHADA révisé et en SYCEBNL.
      *
      * @return array{0: string, 1: string}
      */
     public static function comptesResultat(Referentiel $referentiel): array
     {
-        return match ($referentiel) {
-            Referentiel::Syscohada => ['1301', '1309'],
-            Referentiel::Sycebnl => ['128', '128'],
-        };
+        return ['131', '139'];
     }
 
     public function __construct(
@@ -66,8 +67,11 @@ class CloturerExercice
         $comptesResultat = $organisation->comptes()->where('regroupement', false)
             ->whereIn('numero', $numerosResultat)->count();
 
+        // Les à-nouveaux annulés par une réouverture (et leur contre-passation)
+        // ne comptent pas.
         $anSuivant = $suivant && $journal
-            ? $organisation->ecritures()->where('exercice_id', $suivant->id)->where('journal_id', $journal)->count()
+            ? $organisation->ecritures()->where('exercice_id', $suivant->id)->where('journal_id', $journal)
+                ->whereNull('contrepassation_de_id')->whereDoesntHave('contrepassation')->count()
             : 0;
 
         $premierMoisOuvert = ! $suivant
@@ -135,11 +139,13 @@ class CloturerExercice
                 $lignes[] = [
                     'compte_id' => $organisation->comptes()->where('numero', $compte)->value('id'),
                     'tiers_id' => null,
-                    'libelle' => "Résultat {$exercice->libelle} en instance d'affectation",
+                    'libelle' => "Résultat net {$exercice->libelle}",
                     'debit' => max(-$resultat, 0),
                     'credit' => max($resultat, 0),
                 ];
             }
+
+            $ecriture = null;
 
             if (count($lignes) >= 2) {
                 $ecriture = $this->enregistrer->handle($organisation, $auteur, [
@@ -156,6 +162,11 @@ class CloturerExercice
 
             $exercice->periodes()->update(['statut' => StatutPeriode::Verrouillee]);
             $exercice->update(['statut' => StatutExercice::Cloture]);
+            $exercice->evenements()->create([
+                'user_id' => $auteur->id,
+                'action' => EvenementExercice::CLOTURE,
+                'ecriture_id' => $ecriture?->id,
+            ]);
 
             return $suivant;
         });

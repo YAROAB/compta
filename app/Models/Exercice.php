@@ -61,4 +61,12 @@ class Exercice extends Model
     {
         return $this->hasMany(NoteAnnexe::class);
     }
+
+    /**
+     * @return HasMany<EvenementExercice, $this>
+     */
+    public function evenements(): HasMany
+    {
+        return $this->hasMany(EvenementExercice::class)->latest('id');
+    }
 }

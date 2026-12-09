@@ -150,13 +150,13 @@ class SycebnlTest extends TestCase
         $this->activite();
 
         $this->actingAs($this->user)->get(route('exercices.cloture', $this->exercice))
-            ->assertInertia(fn ($page) => $page->where('comptesResultat', ['128', '128'])->where('peutCloturer', true));
+            ->assertInertia(fn ($page) => $page->where('comptesResultat', ['131', '139'])->where('peutCloturer', true));
 
         $this->actingAs($this->user)->post(route('exercices.cloturer', $this->exercice), ['confirmation' => true])
             ->assertSessionHasNoErrors();
 
         $ligne = Ecriture::where('nature', Ecriture::NATURE_A_NOUVEAUX)->firstOrFail()
-            ->lignes()->where('compte_id', $this->organisation->comptes()->where('numero', '128')->value('id'))->firstOrFail();
+            ->lignes()->where('compte_id', $this->organisation->comptes()->where('numero', '131')->value('id'))->firstOrFail();
         $this->assertEquals(3600000, (float) $ligne->credit);
     }
 }

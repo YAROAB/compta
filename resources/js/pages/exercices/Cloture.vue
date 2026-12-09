@@ -66,7 +66,7 @@ function cloturer() {
                     porté en
                     {{
                         resultat >= 0 ? comptesResultat[0] : comptesResultat[1]
-                    }}
+                    }}, à affecter ensuite sur décision de l'organe compétent
                 </p>
             </div>
             <div class="rounded-xl border p-3">

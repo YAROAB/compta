@@ -2,18 +2,24 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
+use App\Actions\Comptabilite\AffecterResultat;
 use App\Actions\Comptabilite\CloturerExercice;
 use App\Actions\Comptabilite\CreerExercice;
+use App\Actions\Comptabilite\RouvrirExercice;
 use App\Enums\StatutExercice;
 use App\Enums\StatutPeriode;
 use App\Enums\StatutPiece;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\ExerciceRequest;
+use App\Models\Compte;
+use App\Models\EvenementExercice;
 use App\Models\Exercice;
 use App\Models\Organisation;
 use App\Models\Periode;
+use App\Support\Montant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,7 +50,7 @@ class ExerciceController extends Controller
         return to_route('exercices.show', $exercice);
     }
 
-    public function show(Request $request, Exercice $exercice): Response
+    public function show(Request $request, Exercice $exercice, CloturerExercice $cloturer): Response
     {
         $organisation = $this->organisation($request);
         abort_unless($exercice->organisation_id === $organisation->id, 404);
@@ -56,8 +62,31 @@ class ExerciceController extends Controller
             ->groupBy('periode_id')
             ->pluck('nombre', 'periode_id');
 
+        $cloture = $exercice->statut === StatutExercice::Cloture;
+        $affectation = $cloture ? AffecterResultat::dejaAffecte($exercice) : null;
+        $prefixes = AffecterResultat::destinations($organisation->referentiel);
+
         return Inertia::render('exercices/Show', [
             'exercice' => $this->presenter($exercice),
+            'resultat' => $cloture ? $cloturer->resultat($exercice) / 100 : null,
+            'affectation' => $affectation ? ['id' => $affectation->id, 'numero' => $affectation->numeroComplet(), 'date' => $affectation->date->toDateString()] : null,
+            'peutAffecter' => $cloture && $affectation === null && $request->user()->can('gererExercices', $organisation),
+            'comptesAffectation' => $cloture && $affectation === null
+                ? $organisation->comptes()->where('regroupement', false)->where('actif', true)
+                    ->where(fn ($q) => collect($prefixes)->each(fn (string $p) => $q->orWhere('numero', 'like', $p.'%')))
+                    ->orderBy('numero')->get()
+                    ->map(fn (Compte $c) => ['value' => (string) $c->id, 'label' => "{$c->numero} {$c->libelle}"])
+                : [],
+            'peutRouvrir' => $cloture && $request->user()->can('update', $organisation),
+            'evenements' => $exercice->evenements()->with('user', 'ecriture')->get()->map(fn (EvenementExercice $e) => [
+                'id' => $e->id,
+                'action' => $e->libelleAction(),
+                'motif' => $e->motif,
+                'auteur' => $e->user?->name,
+                'date' => $e->created_at?->toDateTimeString(),
+                'ecriture_id' => $e->ecriture_id,
+                'ecriture' => $e->ecriture?->numeroComplet(),
+            ]),
             'peutCloturer' => $exercice->statut === StatutExercice::Ouvert
                 && $request->user()->can('gererExercices', $organisation),
             'peutVerrouiller' => $exercice->statut === StatutExercice::Ouvert
@@ -108,6 +137,48 @@ class ExerciceController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Exercice {$exercice->libelle} clôturé. À-nouveaux reportés sur {$suivant->libelle}."]);
 
         return to_route('exercices.show', $suivant);
+    }
+
+    public function affecter(Request $request, Exercice $exercice, AffecterResultat $affecter): RedirectResponse
+    {
+        $organisation = $this->organisation($request);
+        abort_unless($exercice->organisation_id === $organisation->id, 404);
+        Gate::authorize('gererExercices', $organisation);
+
+        $donnees = $request->validate([
+            'date' => ['required', 'date'],
+            'decision' => ['required', 'string', 'max:255'],
+            'repartition' => ['required', 'array', 'min:1', 'max:10'],
+            'repartition.*.compte_id' => ['required', 'integer'],
+            'repartition.*.montant' => ['required', fn ($attribut, $valeur, $echec) => Montant::estValide($valeur) ? null : $echec('Montant invalide.')],
+        ], [], ['decision' => 'décision']);
+
+        $affecter->handle($exercice, $request->user(), Carbon::parse($donnees['date']), $donnees['decision'], array_map(fn (array $r) => [
+            'compte_id' => (int) $r['compte_id'],
+            'montant' => Montant::enCentimes($r['montant']),
+        ], $donnees['repartition']));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Résultat {$exercice->libelle} affecté."]);
+
+        return back();
+    }
+
+    public function rouvrir(Request $request, Exercice $exercice, RouvrirExercice $rouvrir): RedirectResponse
+    {
+        $organisation = $this->organisation($request);
+        abort_unless($exercice->organisation_id === $organisation->id, 404);
+        Gate::authorize('update', $organisation);
+
+        $donnees = $request->validate([
+            'motif' => ['required', 'string', 'min:10', 'max:1000'],
+            'confirmation' => ['accepted'],
+        ], ['confirmation.accepted' => 'Cochez la case de confirmation.']);
+
+        $rouvrir->handle($exercice, $request->user(), $donnees['motif']);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Exercice {$exercice->libelle} rouvert. À-nouveaux et affectation contre-passés."]);
+
+        return back();
     }
 
     /**

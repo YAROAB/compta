@@ -54,6 +54,8 @@ class Ecriture extends Model
 
     public const NATURE_A_NOUVEAUX = 'a_nouveaux';
 
+    public const NATURE_AFFECTATION_RESULTAT = 'affectation_resultat';
+
     public function estValidee(): bool
     {
         return $this->statut === StatutPiece::Validee;

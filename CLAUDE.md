@@ -61,6 +61,7 @@ Règles à respecter :
 - **Multi-organisation** : tout passe par `$request->user()->currentOrganisation`. Vérifier qu'un modèle reçu en paramètre appartient à l'organisation (`abort_unless(... === $organisation->id, 404)`) et autoriser avec `Gate::authorize`.
 - **Montants** : `decimal(18,2)` en base, **centimes (`int`) en PHP** via `App\Support\Montant`. `Montant::enCentimes` refuse les négatifs : pour une somme SQL signée, utiliser `Mouvements::centimesSignes`. Les contrôleurs envoient des unités (centimes / 100) au front ; afficher avec `formatMontant`.
 - **Intangibilité** : des triggers PostgreSQL interdisent de modifier ou supprimer une écriture validée et ses lignes (seuls le lettrage et l'imputation projet restent modifiables). On corrige par contre-passation.
+- **Clôture** : le résultat net est constaté en 131/139 (`CloturerExercice`), son affectation est une opération distincte sur décision (`AffecterResultat`), la réouverture est réservée aux administrateurs, motivée et contre-passe sans rien supprimer (`RouvrirExercice`). Ces opérations sont tracées dans `evenements_exercice`.
 - **Référentiel** : toute logique qui dépend du plan (tables de passage, flux, notes, compte de résultat de clôture) se choisit via `Referentiel`. Penser aux deux référentiels et tester les deux.
 - **Dates** : `CarbonImmutable` partout (`Date::use`).
 - **Front** : mobile d'abord (vérifier à 412 px de large), composants `resources/js/components/ui`, icônes `@lucide/vue`, routes importées depuis `@/routes/...`.
