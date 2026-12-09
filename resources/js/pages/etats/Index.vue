@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
-import { Printer, TriangleAlert } from '@lucide/vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { FileText, Printer, TriangleAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useFiltres } from '@/composables/useFiltres';
 import { formatDate, formatMontant } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { index } from '@/routes/etats';
+import { index, notes } from '@/routes/etats';
 import type { ExerciceOption, FiltresPeriode } from '@/types';
 
 defineOptions({
@@ -162,9 +162,22 @@ const m = (v: number | null) =>
                         />
                         Inclure le brouillard
                     </label>
-                    <Button variant="outline" size="sm" @click="imprimer">
-                        <Printer />Imprimer
-                    </Button>
+                    <div class="flex gap-2">
+                        <Button as-child variant="outline" size="sm">
+                            <Link
+                                :href="
+                                    notes({
+                                        query: { exercice: filtres.exercice },
+                                    })
+                                "
+                            >
+                                <FileText />Notes annexes
+                            </Link>
+                        </Button>
+                        <Button variant="outline" size="sm" @click="imprimer">
+                            <Printer />Imprimer
+                        </Button>
+                    </div>
                 </div>
                 <nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
                     <button

@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import {
-    CalendarRange,
-    FileSpreadsheet,
-    NotebookPen,
-    Receipt,
-} from '@lucide/vue';
+import { CalendarRange, NotebookPen, Receipt } from '@lucide/vue';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
@@ -34,14 +29,6 @@ defineProps<{
 
 const page = usePage();
 const organisation = computed(() => page.props.organisation);
-
-const aVenir = [
-    {
-        icon: FileSpreadsheet,
-        titre: 'Notes annexes',
-        texte: 'Annexes des états financiers.',
-    },
-];
 </script>
 
 <template>
@@ -109,30 +96,6 @@ const aVenir = [
             <Button v-if="peutSaisir" as-child size="sm">
                 <Link :href="saisir()">Saisir</Link>
             </Button>
-        </section>
-
-        <section>
-            <h2 class="mb-3 text-sm font-medium text-muted-foreground">
-                Bientôt disponible
-            </h2>
-            <div class="grid gap-3 sm:grid-cols-2">
-                <article
-                    v-for="m in aVenir"
-                    :key="m.titre"
-                    class="flex gap-3 rounded-xl border border-dashed p-4"
-                >
-                    <component
-                        :is="m.icon"
-                        class="size-5 shrink-0 text-muted-foreground"
-                    />
-                    <div>
-                        <p class="font-medium">{{ m.titre }}</p>
-                        <p class="text-sm text-muted-foreground">
-                            {{ m.texte }}
-                        </p>
-                    </div>
-                </article>
-            </div>
         </section>
     </div>
 </template>
