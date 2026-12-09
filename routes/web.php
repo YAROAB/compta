@@ -1,15 +1,20 @@
 <?php
 
 use App\Http\Controllers\Comptabilite\AccesClientController;
+use App\Http\Controllers\Comptabilite\AuditController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
 use App\Http\Controllers\Comptabilite\DepotController;
+use App\Http\Controllers\Comptabilite\DossierController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
+use App\Http\Controllers\Comptabilite\ImportController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
+use App\Http\Controllers\Comptabilite\MobileMoneyController;
+use App\Http\Controllers\Comptabilite\ModeleEcritureController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\PieceController;
 use App\Http\Controllers\Comptabilite\PieceDeposeeController;
@@ -30,6 +35,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('organisations/{organisation}/edit', [OrganisationController::class, 'edit'])->name('organisations.edit');
     Route::put('organisations/{organisation}', [OrganisationController::class, 'update'])->name('organisations.update');
     Route::post('organisations/{organisation}/switch', [OrganisationController::class, 'switch'])->name('organisations.switch');
+    Route::get('dossiers', DossierController::class)->name('dossiers.index');
 
     Route::middleware([EnsureOrganisationSelected::class, LimiterEspaceClient::class])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -80,6 +86,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('ecritures/{ecriture}', [EcritureController::class, 'update'])->name('ecritures.update');
         Route::delete('ecritures/{ecriture}', [EcritureController::class, 'destroy'])->name('ecritures.destroy');
         Route::post('ecritures/{ecriture}/valider', [EcritureController::class, 'valider'])->name('ecritures.valider');
+        Route::get('modeles-ecriture', [ModeleEcritureController::class, 'index'])->name('modeles-ecriture.index');
+        Route::post('modeles-ecriture/generer', [ModeleEcritureController::class, 'generer'])->name('modeles-ecriture.generer');
+        Route::post('ecritures/{ecriture}/modele', [ModeleEcritureController::class, 'store'])->name('modeles-ecriture.store');
+        Route::get('modeles-ecriture/{modele}/utiliser', [ModeleEcritureController::class, 'utiliser'])->name('modeles-ecriture.utiliser');
+        Route::get('modeles-ecriture/{modele}/edit', [ModeleEcritureController::class, 'edit'])->name('modeles-ecriture.edit');
+        Route::put('modeles-ecriture/{modele}', [ModeleEcritureController::class, 'update'])->name('modeles-ecriture.update');
+        Route::put('modeles-ecriture/{modele}/planning', [ModeleEcritureController::class, 'planifier'])->name('modeles-ecriture.planifier');
+        Route::delete('modeles-ecriture/{modele}', [ModeleEcritureController::class, 'destroy'])->name('modeles-ecriture.destroy');
         Route::get('grand-livre', [ConsultationController::class, 'grandLivre'])->name('grand-livre');
         Route::get('grand-livre/export', [ConsultationController::class, 'exporterGrandLivre'])->name('grand-livre.export');
         Route::get('balance', [ConsultationController::class, 'balance'])->name('balance');
@@ -110,12 +124,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
 
+        Route::get('releves/mobile-money', [MobileMoneyController::class, 'index'])->name('releves.mobile-money');
+        Route::post('releves/mobile-money', [MobileMoneyController::class, 'store'])->name('releves.mobile-money.store');
+        Route::post('releves/mobile-money/comptabiliser', [MobileMoneyController::class, 'comptabiliser'])->name('releves.mobile-money.comptabiliser');
+
+        Route::get('imports', [ImportController::class, 'index'])->name('imports.index');
+        Route::post('imports', [ImportController::class, 'store'])->name('imports.store');
+        Route::get('imports/modele/{type}', [ImportController::class, 'modele'])->name('imports.modele');
+        Route::get('imports/{import}', [ImportController::class, 'show'])->name('imports.show');
+        Route::post('imports/{import}', [ImportController::class, 'importer'])->name('imports.importer');
+        Route::delete('imports/{import}', [ImportController::class, 'destroy'])->name('imports.destroy');
+
         Route::get('rapprochement', [RapprochementController::class, 'index'])->name('rapprochement.index');
         Route::post('rapprochement', [RapprochementController::class, 'rapprocher'])->name('rapprochement.store');
         Route::post('rapprochement/releves', [RapprochementController::class, 'importer'])->name('rapprochement.importer');
         Route::post('rapprochement/propositions', [RapprochementController::class, 'accepter'])->name('rapprochement.accepter');
         Route::delete('rapprochement/releves/{releve}', [RapprochementController::class, 'supprimerReleve'])->name('rapprochement.releves.destroy');
         Route::delete('rapprochement/{rapprochement}', [RapprochementController::class, 'defaire'])->name('rapprochement.destroy');
+
+        Route::get('piste-audit', [AuditController::class, 'index'])->name('audit.index');
+        Route::get('piste-audit/export', [AuditController::class, 'exporter'])->name('audit.export');
 
         Route::post('ecritures/{ecriture}/contrepasser', [EcritureController::class, 'contrepasser'])->name('ecritures.contrepasser');
     });

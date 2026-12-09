@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
+use App\Enums\ActionAudit;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Models\Organisation;
 use App\Models\PieceJustificative;
@@ -23,6 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class PieceController extends Controller
 {
+    use TraceLesActions;
+
     public function create(Request $request, ExtracteurTexte $extracteur): Response
     {
         $organisation = $this->organisation($request);
@@ -74,6 +78,8 @@ class PieceController extends Controller
             'texte' => $texte,
             'analyse' => $analyseur->analyser($texte, $organisation),
         ]);
+
+        $this->tracer($request, ActionAudit::PieceDeposee, "Pièce « {$piece->nom_original} » déposée", $piece, ['taille' => $piece->taille, 'mime' => $mime]);
 
         return to_route('ecritures.create', ['piece' => $piece->id]);
     }

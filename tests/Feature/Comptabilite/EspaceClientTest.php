@@ -133,6 +133,14 @@ class EspaceClientTest extends TestCase
             ->has('pieces', 0));
     }
 
+    public function test_le_tableau_multi_dossiers_n_affiche_pas_les_dossiers_ou_l_on_est_client(): void
+    {
+        $this->actingAs($this->client)->get(route('dossiers.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('dossiers/Index')
+                ->has('dossiers', 0));
+    }
+
     public function test_le_cabinet_comptabilise_une_piece_du_client(): void
     {
         $this->actingAs($this->client)->post(route('depot.store'), [

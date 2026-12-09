@@ -15,9 +15,12 @@ import {
     Receipt,
     FileSpreadsheet,
     FolderKanban,
+    Upload,
     Wallet,
     Inbox,
     UserPlus,
+    ShieldCheck,
+    Smartphone,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -35,6 +38,7 @@ import {
 } from '@/components/ui/sidebar';
 import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
 import { index as accesClients } from '@/routes/acces-clients';
+import { index as audit } from '@/routes/audit';
 import { index as comptes } from '@/routes/comptes';
 import { index as depot } from '@/routes/depot';
 import { index as ecritures } from '@/routes/ecritures';
@@ -42,8 +46,10 @@ import { index as etats } from '@/routes/etats';
 import { index as pieces } from '@/routes/pieces';
 import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
+import { index as imports } from '@/routes/imports';
 import { index as journaux } from '@/routes/journaux';
 import { index as lettrage } from '@/routes/lettrage';
+import { mobileMoney } from '@/routes/releves';
 import { index as rapprochement } from '@/routes/rapprochement';
 import { index as tva } from '@/routes/tva';
 import { index as organisations } from '@/routes/organisations';
@@ -61,6 +67,7 @@ const navComptable: NavItem[] = [
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
+    { title: 'Mobile money', href: mobileMoney(), icon: Smartphone },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
     { title: 'TVA', href: tva(), icon: Receipt },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
@@ -69,6 +76,7 @@ const navComptable: NavItem[] = [
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },
     { title: 'Exercices', href: exercices(), icon: CalendarRange },
+    { title: 'Import Excel', href: imports(), icon: Upload },
     { title: 'Organisations', href: organisations(), icon: Building2 },
 ];
 
@@ -80,12 +88,21 @@ const mainNavItems = computed<NavItem[]>(() => {
         ];
     }
 
-    return role.value === 'admin'
+    // Piste d'audit : administrateur, comptable et auditeur.
+    const items = ['admin', 'comptable', 'auditeur'].includes(role.value ?? '')
         ? [
-              ...navComptable,
-              { title: 'Accès clients', href: accesClients(), icon: UserPlus },
+              ...navComptable.slice(0, -1),
+              { title: "Piste d'audit", href: audit(), icon: ShieldCheck },
+              ...navComptable.slice(-1),
           ]
         : navComptable;
+
+    return role.value === 'admin'
+        ? [
+              ...items,
+              { title: 'Accès clients', href: accesClients(), icon: UserPlus },
+          ]
+        : items;
 });
 </script>
 
