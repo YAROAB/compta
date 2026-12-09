@@ -302,12 +302,15 @@ class EcritureController extends Controller
                 ->get(['id', 'numero', 'libelle'])
                 ->map(fn (Compte $c) => [$c->id, $c->numero, $c->libelle]),
             'taxes' => $organisation->assujetti_tva ? $organisation->taxes()->where('actif', true)->orderBy('code')
-                ->get(['id', 'code', 'libelle', 'taux', 'compte_collecte_id', 'compte_deductible_id'])
+                ->get(['id', 'code', 'libelle', 'taux', 'categorie', 'date_debut', 'date_fin', 'compte_collecte_id', 'compte_deductible_id'])
                 ->map(fn (Taxe $t) => [
                     'id' => $t->id,
                     'code' => $t->code,
                     'libelle' => $t->libelle,
                     'taux' => (float) $t->taux,
+                    'exoneree' => $t->estExoneree(),
+                    'date_debut' => $t->date_debut?->toDateString(),
+                    'date_fin' => $t->date_fin?->toDateString(),
                     'compte_collecte_id' => $t->compte_collecte_id,
                     'compte_deductible_id' => $t->compte_deductible_id,
                 ]) : [],

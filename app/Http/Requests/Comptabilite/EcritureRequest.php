@@ -159,14 +159,21 @@ class EcritureRequest extends FormRequest
 
     /**
      * Une ligne de TVA porte sur le compte de son code et rappelle sa base.
+     * Une opération exonérée porte le code sur la ligne hors taxe (classe 2,
+     * 6 ou 7), dont la base est le montant. Le code doit être en vigueur à
+     * la date de l'écriture.
      */
     private function verifierTaxes(Validator $validator): void
     {
         $lignes = collect((array) $this->input('lignes', []));
         $taxes = $this->organisation()->taxes()
             ->whereIn('id', $lignes->pluck('taxe_id')->filter())
-            ->get(['id', 'compte_collecte_id', 'compte_deductible_id'])
+            ->get()
             ->keyBy('id');
+        $numeros = $this->organisation()->comptes()
+            ->whereIn('id', $lignes->pluck('compte_id')->filter())
+            ->pluck('numero', 'id');
+        $date = Carbon::hasFormat((string) $this->input('date'), 'Y-m-d') ? $this->dateEcriture() : null;
 
         foreach ($lignes as $i => $ligne) {
             $taxe = $taxes->get((int) ($ligne['taxe_id'] ?? 0));
@@ -175,12 +182,33 @@ class EcritureRequest extends FormRequest
                 continue;
             }
 
-            if (! in_array((int) $ligne['compte_id'], [$taxe->compte_collecte_id, $taxe->compte_deductible_id], true)) {
-                $validator->errors()->add("lignes.$i.taxe_id", 'La TVA se saisit sur le compte de TVA de ce code.');
+            if ($date !== null && ! $taxe->applicableLe($date)) {
+                $validator->errors()->add("lignes.$i.taxe_id", "Le code {$taxe->code} n'est pas en vigueur à cette date.");
             }
 
             if (! Montant::estValide($ligne['base_taxe'] ?? null) || Montant::enCentimes($ligne['base_taxe'] ?? null) === 0) {
                 $validator->errors()->add("lignes.$i.taxe_id", 'Indiquez la base hors taxe de cette TVA.');
+
+                continue;
+            }
+
+            if ($taxe->estExoneree()) {
+                $numero = (string) $numeros->get((int) ($ligne['compte_id'] ?? 0), '');
+                $montant = Montant::estValide($ligne['debit'] ?? null) && Montant::estValide($ligne['credit'] ?? null)
+                    ? Montant::enCentimes($ligne['debit'] ?? null) + Montant::enCentimes($ligne['credit'] ?? null)
+                    : null;
+
+                if (! in_array($numero[0] ?? '', ['2', '6', '7'], true)) {
+                    $validator->errors()->add("lignes.$i.taxe_id", "L'exonération se porte sur la ligne hors taxe (classe 2, 6 ou 7).");
+                } elseif ($montant !== Montant::enCentimes($ligne['base_taxe'])) {
+                    $validator->errors()->add("lignes.$i.taxe_id", 'La base exonérée est le montant de la ligne.');
+                }
+
+                continue;
+            }
+
+            if (! in_array((int) $ligne['compte_id'], [$taxe->compte_collecte_id, $taxe->compte_deductible_id], true)) {
+                $validator->errors()->add("lignes.$i.taxe_id", 'La TVA se saisit sur le compte de TVA de ce code.');
             }
         }
     }

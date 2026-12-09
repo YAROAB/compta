@@ -195,12 +195,20 @@ function soumisATva(ligne: LigneSaisie) {
     return (
         props.taxes.length > 0 &&
         ['2', '6', '7'].includes(numero[0] ?? '') &&
+        !ligne.taxe_id &&
         !form.lignes.some((l) => l.source === ligne.cle)
     );
 }
 
+/** Codes en vigueur à la date de l'écriture. */
 const optionsTaxes = computed(() =>
-    props.taxes.map((t) => ({ value: String(t.id), label: t.libelle })),
+    props.taxes
+        .filter(
+            (t) =>
+                (!t.date_debut || !form.date || t.date_debut <= form.date) &&
+                (!t.date_fin || !form.date || t.date_fin >= form.date),
+        )
+        .map((t) => ({ value: String(t.id), label: t.libelle })),
 );
 
 /** Montant de TVA arrondi au franc (pas de centimes en XOF). */
@@ -237,6 +245,14 @@ function ajouterTva(index: number, valeur: string) {
         return;
     }
 
+    // Opération exonérée : le code se porte sur la ligne hors taxe.
+    if (taxe.exoneree) {
+        ht.taxe_id = taxe.id;
+        ht.base_taxe = ht.credit.trim() !== '' ? ht.credit : ht.debit;
+
+        return;
+    }
+
     form.lignes.splice(index + 1, 0, {
         ...ligneVide(),
         source: ht.cle,
@@ -251,10 +267,18 @@ function detacherTva(ligne: LigneSaisie) {
     ligne.source = null;
 }
 
-// Une ligne de TVA suit le montant hors taxe de sa ligne d'origine.
+// Une ligne de TVA suit le montant hors taxe de sa ligne d'origine ; une
+// ligne exonérée garde son montant pour base.
 watch(
     () => form.lignes.map((l) => [l.cle, l.debit, l.credit].join('|')),
-    () => form.lignes.filter((l) => l.source).forEach(synchroniserTva),
+    () => {
+        form.lignes.filter((l) => l.source).forEach(synchroniserTva);
+        form.lignes
+            .filter((l) => !l.source && taxeParId(l.taxe_id)?.exoneree)
+            .forEach((l) => {
+                l.base_taxe = l.credit.trim() !== '' ? l.credit : l.debit;
+            });
+    },
 );
 
 function ajouterLigne() {

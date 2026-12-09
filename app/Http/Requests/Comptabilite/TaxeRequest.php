@@ -44,7 +44,11 @@ class TaxeRequest extends FormRequest
                 Rule::unique('taxes', 'code')->where('organisation_id', $organisation->id)->ignore($taxe?->id),
             ],
             'libelle' => ['required', 'string', 'max:100'],
-            'taux' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'taux' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2', $this->input('categorie') === 'exonere' ? 'in:0,0.0,0.00' : 'gt:0'],
+            'categorie' => ['required', Rule::in(array_keys(Taxe::CATEGORIES))],
+            'date_debut' => ['nullable', 'date'],
+            'date_fin' => ['nullable', 'date', 'after_or_equal:date_debut'],
+            'reference_legale' => ['nullable', 'string', 'max:150'],
             'compte_collecte_id' => $compte('443'),
             'compte_deductible_id' => $compte('445'),
             'actif' => ['boolean'],
@@ -58,6 +62,8 @@ class TaxeRequest extends FormRequest
     {
         return [
             'code.regex' => 'Le code ne contient que des lettres majuscules et des chiffres.',
+            'taux.in' => 'Une opération exonérée a un taux de 0 %.',
+            'taux.gt' => 'Taux positif attendu ; choisissez « Exonéré » pour 0 %.',
             'compte_collecte_id.exists' => 'Choisissez un compte de TVA facturée (443).',
             'compte_deductible_id.exists' => 'Choisissez un compte de TVA récupérable (445).',
         ];
@@ -70,6 +76,10 @@ class TaxeRequest extends FormRequest
     {
         return [
             'libelle' => 'libellé',
+            'categorie' => 'catégorie',
+            'date_debut' => 'début de validité',
+            'date_fin' => 'fin de validité',
+            'reference_legale' => 'référence légale',
             'compte_collecte_id' => 'compte de TVA facturée',
             'compte_deductible_id' => 'compte de TVA récupérable',
         ];

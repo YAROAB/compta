@@ -91,12 +91,16 @@ class TvaTest extends TestCase
 
     public function test_les_codes_tva_par_defaut(): void
     {
-        $this->assertSame(['TVA10', 'TVA19'], $this->organisation->taxes()->orderBy('code')->pluck('code')->all());
+        $this->assertSame(['EXO', 'TVA10', 'TVA19'], $this->organisation->taxes()->orderBy('code')->pluck('code')->all());
+        // Le taux réduit n'est pas actif tant que son champ n'est pas confirmé.
+        $this->assertFalse($this->organisation->taxes()->where('code', 'TVA10')->value('actif'));
+        $this->assertSame('exonere', $this->organisation->taxes()->where('code', 'EXO')->value('categorie'));
         $this->assertSame($this->compte('4431'), $this->organisation->taxes()->where('code', 'TVA19')->value('compte_collecte_id'));
     }
 
     public function test_la_declaration_du_mois(): void
     {
+        $this->organisation->taxes()->where('code', 'TVA10')->update(['actif' => true]);
         $this->vente('2026-11-10', 100000, 'TVA19', 19);
         $this->vente('2026-11-15', 10000, 'TVA10', 10);
         $this->achat('2026-11-12', 50000);
@@ -200,14 +204,22 @@ class TvaTest extends TestCase
         $taxe = $this->organisation->taxes()->where('code', 'TVA10')->firstOrFail();
 
         $this->actingAs($this->user)->put(route('taxes.update', $taxe), [
-            'code' => 'TVA10', 'libelle' => 'TVA réduite', 'taux' => '10,5',
+            'code' => 'TVA10', 'libelle' => 'TVA réduite', 'taux' => '10,5', 'categorie' => 'reduit',
+            'date_debut' => '2026-01-01', 'reference_legale' => 'Loi de finances 2026',
             'compte_collecte_id' => $this->compte('4432'), 'compte_deductible_id' => $this->compte('4452'),
         ])->assertSessionHasNoErrors();
 
         $this->assertSame('10.50', $taxe->fresh()->taux);
+        $this->assertSame('2026-01-01', $taxe->fresh()->date_debut->toDateString());
+
+        // Exonéré : taux nul obligatoire.
+        $this->actingAs($this->user)->post(route('taxes.store'), [
+            'code' => 'EXO2', 'libelle' => 'Exonération', 'taux' => '5', 'categorie' => 'exonere',
+            'compte_collecte_id' => $this->compte('4431'), 'compte_deductible_id' => $this->compte('4452'),
+        ])->assertSessionHasErrors('taux');
 
         $this->actingAs($this->user)->post(route('taxes.store'), [
-            'code' => 'TVA5', 'libelle' => 'TVA 5 %', 'taux' => '5',
+            'code' => 'TVA5', 'libelle' => 'TVA 5 %', 'taux' => '5', 'categorie' => 'reduit',
             'compte_collecte_id' => $this->compte('7011'), 'compte_deductible_id' => $this->compte('4452'),
         ])->assertSessionHasErrors('compte_collecte_id');
     }
@@ -220,5 +232,47 @@ class TvaTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('assujetti', false)->where('declaration', null));
         $this->actingAs($this->user)->get(route('ecritures.create'))
             ->assertInertia(fn ($page) => $page->where('taxes', []));
+    }
+
+    public function test_un_code_ne_s_applique_que_pendant_sa_periode(): void
+    {
+        $this->organisation->taxes()->where('code', 'TVA19')->update(['date_fin' => '2026-06-30']);
+
+        $this->actingAs($this->user)->post(route('ecritures.store'), [
+            'journal_id' => $this->organisation->journaux()->where('code', 'VE')->value('id'),
+            'date' => '2026-07-01',
+            'libelle' => 'Vente',
+            'lignes' => [
+                ['compte_id' => $this->compte('4111'), 'debit' => 119],
+                ['compte_id' => $this->compte('7011'), 'credit' => 100],
+                ['compte_id' => $this->compte('4431'), 'credit' => 19, 'taxe_id' => $this->taxe('TVA19'), 'base_taxe' => 100],
+            ],
+        ])->assertSessionHasErrors('lignes.2.taxe_id');
+    }
+
+    public function test_les_operations_exonerees_sont_declarees_sans_tva(): void
+    {
+        $this->saisir('VE', '2026-11-05', [
+            ['compte_id' => $this->compte('4111'), 'debit' => 50000],
+            ['compte_id' => $this->compte('7011'), 'credit' => 50000, 'taxe_id' => $this->taxe('EXO'), 'base_taxe' => 50000],
+        ]);
+
+        // La base exonérée est le montant de la ligne hors taxe.
+        $this->actingAs($this->user)->post(route('ecritures.store'), [
+            'journal_id' => $this->organisation->journaux()->where('code', 'VE')->value('id'),
+            'date' => '2026-11-06',
+            'libelle' => 'Vente',
+            'lignes' => [
+                ['compte_id' => $this->compte('4111'), 'debit' => 100, 'taxe_id' => $this->taxe('EXO'), 'base_taxe' => 100],
+                ['compte_id' => $this->compte('7011'), 'credit' => 100, 'taxe_id' => $this->taxe('EXO'), 'base_taxe' => 90],
+            ],
+        ])->assertSessionHasErrors(['lignes.0.taxe_id', 'lignes.1.taxe_id']);
+
+        $this->actingAs($this->user)->get(route('tva.index', ['periode' => $this->mois(11)->id]))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('declaration.exonerees.0.code', 'EXO')
+                ->where('declaration.exonerees.0.ventes', 50000)
+                ->where('declaration.total_collectee', 0)
+                ->where('declaration.par_taux', []));
     }
 }

@@ -18,10 +18,14 @@ use Illuminate\Support\Carbon;
  * @property int|null $compte_collecte_id
  * @property int|null $compte_deductible_id
  * @property bool $actif
+ * @property string $categorie
+ * @property Carbon|null $date_debut
+ * @property Carbon|null $date_fin
+ * @property string|null $reference_legale
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['code', 'libelle', 'taux', 'compte_collecte_id', 'compte_deductible_id', 'actif'])]
+#[Fillable(['code', 'libelle', 'taux', 'categorie', 'date_debut', 'date_fin', 'reference_legale', 'compte_collecte_id', 'compte_deductible_id', 'actif'])]
 class Taxe extends Model
 {
     protected function casts(): array
@@ -29,6 +33,8 @@ class Taxe extends Model
         return [
             'taux' => 'decimal:2',
             'actif' => 'boolean',
+            'date_debut' => 'date',
+            'date_fin' => 'date',
         ];
     }
 
@@ -54,5 +60,23 @@ class Taxe extends Model
     public function compteDeductible(): BelongsTo
     {
         return $this->belongsTo(Compte::class, 'compte_deductible_id');
+    }
+
+    public const CATEGORIES = ['normal' => 'Taux normal', 'reduit' => 'Taux réduit', 'exonere' => 'Exonéré'];
+
+    public function estExoneree(): bool
+    {
+        return $this->categorie === 'exonere';
+    }
+
+    /**
+     * Le code s'applique-t-il à une opération de cette date ?
+     */
+    public function applicableLe(\DateTimeInterface $date): bool
+    {
+        $jour = $date->format('Y-m-d');
+
+        return ($this->date_debut === null || $this->date_debut->toDateString() <= $jour)
+            && ($this->date_fin === null || $this->date_fin->toDateString() >= $jour);
     }
 }
