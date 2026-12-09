@@ -88,6 +88,9 @@ export type TaxeSaisie = {
     code: string;
     libelle: string;
     taux: number;
+    exoneree: boolean;
+    date_debut: string | null;
+    date_fin: string | null;
     compte_collecte_id: number | null;
     compte_deductible_id: number | null;
 };

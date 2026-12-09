@@ -53,6 +53,7 @@ class DeclarationTva
             'collectee' => $collectee,
             'deductible' => $deductible,
             'par_taux' => $parTaux,
+            'exonerees' => $this->exonerees($organisation, $periode),
             'total_collectee' => $totalCollectee,
             'total_deductible' => $totalDeductible,
             'credit_anterieur' => $creditAnterieur,
@@ -130,6 +131,33 @@ class DeclarationTva
     /**
      * Solde débiteur du compte de crédit de TVA au début du mois.
      */
+    /**
+     * Opérations exonérées de la période, par code : ventes (classe 7) et
+     * achats (classes 2 et 6), en centimes.
+     *
+     * @return list<array{code: string, libelle: string, reference_legale: string|null, ventes: int, achats: int}>
+     */
+    private function exonerees(Organisation $organisation, Periode $periode): array
+    {
+        return $this->lignes($organisation, $periode)
+            ->join('taxes as t', 't.id', '=', 'l.taxe_id')
+            ->where('t.categorie', 'exonere')
+            ->groupBy('t.id', 't.code', 't.libelle', 't.reference_legale')
+            ->orderBy('t.code')
+            ->select('t.code', 't.libelle', 't.reference_legale')
+            ->selectRaw("coalesce(sum(case when c.numero like '7%' then l.credit - l.debit else 0 end), 0) as ventes")
+            ->selectRaw("coalesce(sum(case when c.numero like '6%' or c.numero like '2%' then l.debit - l.credit else 0 end), 0) as achats")
+            ->get()
+            ->map(fn ($r) => [
+                'code' => $r->code,
+                'libelle' => $r->libelle,
+                'reference_legale' => $r->reference_legale,
+                'ventes' => Mouvements::centimesSignes((string) $r->ventes),
+                'achats' => Mouvements::centimesSignes((string) $r->achats),
+            ])
+            ->all();
+    }
+
     private function creditAnterieur(Organisation $organisation, Periode $periode): int
     {
         $compte = $organisation->comptes()->where('numero', self::COMPTE_CREDIT)->value('id');

@@ -43,11 +43,21 @@ type Taxe = {
     code: string;
     libelle: string;
     taux: string;
+    categorie: 'normal' | 'reduit' | 'exonere';
+    date_debut: string | null;
+    date_fin: string | null;
+    reference_legale: string | null;
     compte_collecte_id: number | null;
     compte_deductible_id: number | null;
     comptes: string;
     actif: boolean;
 };
+
+const categories = [
+    { value: 'normal', label: 'Taux normal' },
+    { value: 'reduit', label: 'Taux réduit' },
+    { value: 'exonere', label: 'Exonéré (0 %)' },
+];
 
 const props = defineProps<{
     assujetti: boolean;
@@ -62,6 +72,13 @@ const props = defineProps<{
             taux: string;
             base: number;
             montant: number;
+        }[];
+        exonerees: {
+            code: string;
+            libelle: string;
+            reference_legale: string | null;
+            ventes: number;
+            achats: number;
         }[];
         total_collectee: number;
         total_deductible: number;
@@ -208,6 +225,51 @@ const defaut = (options: Option[], prefixe: string) =>
                     </table>
                 </section>
 
+                <section
+                    v-if="declaration.exonerees.length"
+                    class="rounded-xl border"
+                >
+                    <h2
+                        class="border-b bg-muted/50 px-3 py-2 text-sm font-medium"
+                    >
+                        Opérations exonérées
+                    </h2>
+                    <table class="w-full text-sm tabular-nums">
+                        <thead class="text-muted-foreground">
+                            <tr>
+                                <th class="p-2 text-left font-normal">Code</th>
+                                <th class="p-2 text-right font-normal">
+                                    Ventes
+                                </th>
+                                <th class="p-2 text-right font-normal">
+                                    Achats
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            <tr
+                                v-for="t in declaration.exonerees"
+                                :key="t.code"
+                            >
+                                <td class="p-2">
+                                    {{ t.libelle }}
+                                    <span
+                                        v-if="t.reference_legale"
+                                        class="block text-xs text-muted-foreground"
+                                        >{{ t.reference_legale }}</span
+                                    >
+                                </td>
+                                <td class="p-2 text-right">
+                                    {{ formatMontant(t.ventes) }}
+                                </td>
+                                <td class="p-2 text-right">
+                                    {{ formatMontant(t.achats) }}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
                 <section class="rounded-xl border">
                     <h2
                         class="border-b bg-muted/50 px-3 py-2 text-sm font-medium"
@@ -331,7 +393,32 @@ const defaut = (options: Option[], prefixe: string) =>
                                     {{ t.libelle }}
                                 </span>
                                 <span class="text-xs text-muted-foreground">
-                                    Comptes {{ t.comptes }}
+                                    {{
+                                        categories.find(
+                                            (c) => c.value === t.categorie,
+                                        )?.label
+                                    }}
+                                    · comptes {{ t.comptes }}
+                                    <template v-if="t.date_debut || t.date_fin">
+                                        · du
+                                        {{
+                                            t.date_debut
+                                                ? formatDate(t.date_debut)
+                                                : '…'
+                                        }}
+                                        au
+                                        {{
+                                            t.date_fin
+                                                ? formatDate(t.date_fin)
+                                                : '…'
+                                        }}
+                                    </template>
+                                </span>
+                                <span
+                                    v-if="t.reference_legale"
+                                    class="block truncate text-xs text-muted-foreground"
+                                >
+                                    {{ t.reference_legale }}
                                 </span>
                             </span>
                             <Badge v-if="!t.actif" variant="secondary">
@@ -344,8 +431,10 @@ const defaut = (options: Option[], prefixe: string) =>
                     </li>
                 </ul>
                 <p class="text-xs text-muted-foreground">
-                    Taux normal au Niger : 19 %. Vérifiez auprès de la DGI les
-                    opérations éligibles au taux réduit.
+                    Taux normal au Niger : 19 %. Les taux réduits et les
+                    exonérations dépendent de la nature de l'opération et de la
+                    loi de finances en vigueur : renseignez leurs dates de
+                    validité et leur référence légale, à faire valider.
                 </p>
             </section>
         </template>
@@ -411,6 +500,48 @@ const defaut = (options: Option[], prefixe: string) =>
                 <InputError
                     :message="errors.code || errors.libelle || errors.taux"
                 />
+                <div class="grid gap-2">
+                    <Label for="categorie">Catégorie</Label>
+                    <NativeSelect
+                        id="categorie"
+                        name="categorie"
+                        :options="categories"
+                        :default-value="taxeEditee?.categorie ?? 'normal'"
+                    />
+                    <InputError :message="errors.categorie" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="grid gap-2">
+                        <Label for="date_debut">En vigueur du</Label>
+                        <Input
+                            id="date_debut"
+                            name="date_debut"
+                            type="date"
+                            :default-value="taxeEditee?.date_debut ?? ''"
+                        />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="date_fin">au</Label>
+                        <Input
+                            id="date_fin"
+                            name="date_fin"
+                            type="date"
+                            :default-value="taxeEditee?.date_fin ?? ''"
+                        />
+                    </div>
+                </div>
+                <InputError :message="errors.date_debut || errors.date_fin" />
+                <div class="grid gap-2">
+                    <Label for="reference_legale">Référence légale</Label>
+                    <Input
+                        id="reference_legale"
+                        name="reference_legale"
+                        maxlength="150"
+                        placeholder="Article du CGI, loi de finances…"
+                        :default-value="taxeEditee?.reference_legale ?? ''"
+                    />
+                    <InputError :message="errors.reference_legale" />
+                </div>
                 <div class="grid gap-2">
                     <Label for="compte_collecte_id"
                         >TVA facturée (ventes)</Label
