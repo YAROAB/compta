@@ -7,8 +7,10 @@ use App\Http\Controllers\Comptabilite\DashboardController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
+use App\Http\Controllers\Comptabilite\ImportController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
+use App\Http\Controllers\Comptabilite\MobileMoneyController;
 use App\Http\Controllers\Comptabilite\ModeleEcritureController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\PieceController;
@@ -106,6 +108,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
+
+        Route::get('releves/mobile-money', [MobileMoneyController::class, 'index'])->name('releves.mobile-money');
+        Route::post('releves/mobile-money', [MobileMoneyController::class, 'store'])->name('releves.mobile-money.store');
+        Route::post('releves/mobile-money/comptabiliser', [MobileMoneyController::class, 'comptabiliser'])->name('releves.mobile-money.comptabiliser');
+
+        Route::get('imports', [ImportController::class, 'index'])->name('imports.index');
+        Route::post('imports', [ImportController::class, 'store'])->name('imports.store');
+        Route::get('imports/modele/{type}', [ImportController::class, 'modele'])->name('imports.modele');
+        Route::get('imports/{import}', [ImportController::class, 'show'])->name('imports.show');
+        Route::post('imports/{import}', [ImportController::class, 'importer'])->name('imports.importer');
+        Route::delete('imports/{import}', [ImportController::class, 'destroy'])->name('imports.destroy');
 
         Route::get('rapprochement', [RapprochementController::class, 'index'])->name('rapprochement.index');
         Route::post('rapprochement', [RapprochementController::class, 'rapprocher'])->name('rapprochement.store');
