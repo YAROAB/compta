@@ -37,14 +37,14 @@ const organisation = computed(() => page.props.organisation);
 
 const aVenir = [
     {
-        icon: FileSpreadsheet,
-        titre: 'Grand livre et balance',
-        texte: 'Consultation et exports PDF, Excel.',
-    },
-    {
         icon: Receipt,
         titre: 'TVA Niger',
         texte: 'Calcul à la saisie et déclaration mensuelle.',
+    },
+    {
+        icon: FileSpreadsheet,
+        titre: 'États financiers',
+        texte: 'Bilan, compte de résultat et TFT SYSCOHADA.',
     },
 ];
 </script>

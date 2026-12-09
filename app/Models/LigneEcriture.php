@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Ligne d'une écriture : un montant au débit ou au crédit d'un compte.
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $libelle
  * @property string $debit
  * @property string $credit
+ * @property string|null $lettrage
+ * @property Carbon|null $lettree_le
  */
 #[Fillable(['ordre', 'compte_id', 'tiers_id', 'libelle', 'debit', 'credit'])]
 class LigneEcriture extends Model
@@ -28,6 +31,7 @@ class LigneEcriture extends Model
         return [
             'debit' => 'decimal:2',
             'credit' => 'decimal:2',
+            'lettree_le' => 'datetime',
         ];
     }
 

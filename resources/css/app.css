@@ -141,3 +141,23 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Impression (grand livre, balance) : seul le contenu de la page sort. */
+@media print {
+    [data-slot='sidebar'],
+    [data-slot='sidebar-inset'] > header,
+    [data-sonner-toaster] {
+        display: none !important;
+    }
+
+    [data-slot='sidebar-inset'] {
+        margin: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+}

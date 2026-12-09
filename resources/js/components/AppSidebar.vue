@@ -8,6 +8,9 @@ import {
     Users,
     Library,
     NotebookPen,
+    BookOpen,
+    Link2,
+    Scale,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -22,11 +25,12 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { balance, dashboard, grandLivre } from '@/routes';
 import { index as comptes } from '@/routes/comptes';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
+import { index as lettrage } from '@/routes/lettrage';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
@@ -34,6 +38,9 @@ import type { NavItem } from '@/types';
 const mainNavItems: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
     { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
+    { title: 'Balance', href: balance(), icon: Scale },
+    { title: 'Lettrage', href: lettrage(), icon: Link2 },
     { title: 'Journaux', href: journaux(), icon: Library },
     { title: 'Plan comptable', href: comptes(), icon: BookText },
     { title: 'Tiers', href: tiers(), icon: Users },
