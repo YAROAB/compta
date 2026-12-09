@@ -26,6 +26,8 @@ export default defineConfig({
         }),
     ]),
     server: {
+        // Domaines OrbStack des conteneurs (vite.compta.orb.local…).
+        allowedHosts: ['.orb.local'],
         watch: {
             ignored: [
                 '**/.agents/**',
