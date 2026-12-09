@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookText,
     Building2,
@@ -17,8 +17,10 @@ import {
     FolderKanban,
     Upload,
     Wallet,
+    ShieldCheck,
     Smartphone,
 } from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -33,6 +35,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
+import { index as audit } from '@/routes/audit';
 import { index as comptes } from '@/routes/comptes';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as etats } from '@/routes/etats';
@@ -48,7 +51,9 @@ import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const page = usePage();
+
+const elements: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
     { title: 'Écritures', href: ecritures(), icon: NotebookPen },
     { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
@@ -67,6 +72,19 @@ const mainNavItems: NavItem[] = [
     { title: 'Import Excel', href: imports(), icon: Upload },
     { title: 'Organisations', href: organisations(), icon: Building2 },
 ];
+
+// Piste d'audit : administrateur, comptable et auditeur.
+const mainNavItems = computed<NavItem[]>(() =>
+    ['admin', 'comptable', 'auditeur'].includes(
+        page.props.organisation?.role ?? '',
+    )
+        ? [
+              ...elements.slice(0, -1),
+              { title: "Piste d'audit", href: audit(), icon: ShieldCheck },
+              ...elements.slice(-1),
+          ]
+        : elements,
+);
 </script>
 
 <template>

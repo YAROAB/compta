@@ -6,9 +6,11 @@ use App\Actions\Comptabilite\AffecterResultat;
 use App\Actions\Comptabilite\CloturerExercice;
 use App\Actions\Comptabilite\CreerExercice;
 use App\Actions\Comptabilite\RouvrirExercice;
+use App\Enums\ActionAudit;
 use App\Enums\StatutExercice;
 use App\Enums\StatutPeriode;
 use App\Enums\StatutPiece;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\ExerciceRequest;
 use App\Models\Compte;
@@ -26,6 +28,8 @@ use Inertia\Response;
 
 class ExerciceController extends Controller
 {
+    use TraceLesActions;
+
     public function index(Request $request): Response
     {
         $organisation = $this->organisation($request);
@@ -44,6 +48,7 @@ class ExerciceController extends Controller
         Gate::authorize('gererExercices', $organisation);
 
         $exercice = $creer->handle($organisation, $request->string('libelle'), $request->debut(), $request->fin());
+        $this->tracer($request, ActionAudit::ExerciceCree, "Création de l'exercice {$exercice->libelle}", $exercice);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Exercice {$exercice->libelle} créé."]);
 
@@ -133,6 +138,7 @@ class ExerciceController extends Controller
         $request->validate(['confirmation' => ['accepted']], ['confirmation.accepted' => 'Cochez la case de confirmation.']);
 
         $suivant = $cloturer->handle($exercice, $request->user());
+        $this->tracer($request, ActionAudit::ExerciceCloture, "Clôture de l'exercice {$exercice->libelle}, à-nouveaux reportés sur {$suivant->libelle}", $exercice);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Exercice {$exercice->libelle} clôturé. À-nouveaux reportés sur {$suivant->libelle}."]);
 
@@ -157,6 +163,10 @@ class ExerciceController extends Controller
             'compte_id' => (int) $r['compte_id'],
             'montant' => Montant::enCentimes($r['montant']),
         ], $donnees['repartition']));
+        $this->tracer($request, ActionAudit::ResultatAffecte, "Affectation du résultat {$exercice->libelle} : {$donnees['decision']}", $exercice, [
+            'date' => Carbon::parse($donnees['date'])->toDateString(),
+            'repartition' => array_map(fn (array $r) => ['compte_id' => (int) $r['compte_id'], 'montant' => (string) $r['montant']], $donnees['repartition']),
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Résultat {$exercice->libelle} affecté."]);
 
@@ -175,6 +185,7 @@ class ExerciceController extends Controller
         ], ['confirmation.accepted' => 'Cochez la case de confirmation.']);
 
         $rouvrir->handle($exercice, $request->user(), $donnees['motif']);
+        $this->tracer($request, ActionAudit::ExerciceRouvert, "Réouverture de l'exercice {$exercice->libelle}", $exercice, ['motif' => $donnees['motif']]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Exercice {$exercice->libelle} rouvert. À-nouveaux et affectation contre-passés."]);
 
@@ -194,6 +205,7 @@ class ExerciceController extends Controller
 
         if ($periode->statut === StatutPeriode::Verrouillee) {
             $periode->update(['statut' => StatutPeriode::Ouverte]);
+            $this->tracer($request, ActionAudit::PeriodeRouverte, "Mois du {$periode->date_debut->format('m/Y')} rouvert à la saisie", $periode);
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Mois rouvert à la saisie.']);
 
             return back();
@@ -209,6 +221,7 @@ class ExerciceController extends Controller
         }
 
         $periode->update(['statut' => StatutPeriode::Verrouillee]);
+        $this->tracer($request, ActionAudit::PeriodeVerrouillee, "Mois du {$periode->date_debut->format('m/Y')} verrouillé", $periode);
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Mois verrouillé.']);
 
         return back();

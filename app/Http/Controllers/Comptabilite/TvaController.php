@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\GenererLiquidationTva;
+use App\Enums\ActionAudit;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\TaxeRequest;
 use App\Models\Compte;
@@ -19,6 +21,8 @@ use Inertia\Response;
 
 class TvaController extends Controller
 {
+    use TraceLesActions;
+
     public function index(Request $request, DeclarationTva $declaration): Response
     {
         $organisation = $this->organisation($request);
@@ -86,6 +90,7 @@ class TvaController extends Controller
         Gate::authorize('saisir', $organisation);
 
         $ecriture = $generer->handle($organisation, $periode, $request->user());
+        $this->tracer($request, ActionAudit::TvaLiquidee, "Liquidation de la TVA de {$periode->date_debut->format('m/Y')} saisie au brouillard", $ecriture, ['montant' => (string) $ecriture->montant]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Écriture de liquidation créée au brouillard : vérifiez-la puis validez-la.']);
 
@@ -98,6 +103,7 @@ class TvaController extends Controller
         Gate::authorize('parametrer', $organisation);
 
         $taxe = $organisation->taxes()->create($request->validated());
+        $this->tracer($request, ActionAudit::Parametrage, "Code taxe {$taxe->code} créé : {$taxe->libelle}", $taxe);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Code {$taxe->code} créé."]);
 
@@ -118,6 +124,9 @@ class TvaController extends Controller
         }
 
         $taxe->update($donnees);
+        if ($taxe->wasChanged()) {
+            $this->tracer($request, ActionAudit::Parametrage, "Code taxe {$taxe->code} modifié", $taxe, $this->modifications($taxe));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Code {$taxe->code} mis à jour."]);
 
