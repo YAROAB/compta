@@ -58,9 +58,11 @@ class LecteurReleve
                 continue;
             }
 
-            $libelle = trim((string) preg_replace('/\s+/u', ' ', (string) ($ligne[$colonnes['libelle'] ?? -1] ?? '')));
+            $cellule = fn (string $champ): string => trim((string) preg_replace('/\s+/u', ' ', (string) ($ligne[$colonnes[$champ] ?? -1] ?? '')));
+            $libelle = $cellule('libelle');
+            $sens = $cellule('sens');
 
-            if ($this->ignoree($libelle, $format)) {
+            if ($this->ignoree($libelle, $format) || $format->statutIgnore($cellule('statut'))) {
                 continue;
             }
 
@@ -69,19 +71,43 @@ class LecteurReleve
                 : abs($this->montant($ligne[$colonnes['credit'] ?? -1] ?? null, $format->separateurDecimal) ?? 0)
                     - abs($this->montant($ligne[$colonnes['debit'] ?? -1] ?? null, $format->separateurDecimal) ?? 0);
 
-            if ($montant === 0) {
+            // Montant positif accompagné d'un type d'opération (envoi, retrait…).
+            if (($signe = $format->signeDuSens($sens)) !== null) {
+                $montant = abs($montant) * $signe;
+            }
+
+            $frais = abs($this->montant($ligne[$colonnes['frais'] ?? -1] ?? null, $format->separateurDecimal) ?? 0);
+
+            if ($montant === 0 && $frais === 0) {
                 continue;
             }
 
-            $reference = trim((string) ($ligne[$colonnes['reference'] ?? -1] ?? ''));
+            $reference = $cellule('reference');
+            $libelle = $libelle !== '' ? $libelle : ($sens !== '' ? $sens : ($reference !== '' ? $reference : 'Opération'));
+            $libelle = $this->avecContrepartie($libelle, $cellule('contrepartie'));
+            $reference = $reference !== '' ? mb_substr($reference, 0, 100) : null;
 
-            $resultat[] = new LigneLue(
-                date: $date,
-                libelle: mb_substr($libelle !== '' ? $libelle : ($reference !== '' ? $reference : 'Opération'), 0, 255),
-                reference: $reference !== '' ? mb_substr($reference, 0, 100) : null,
-                montant: $montant,
-                rang: $i + 1,
-            );
+            if ($montant !== 0) {
+                $resultat[] = new LigneLue(
+                    date: $date,
+                    libelle: mb_substr($libelle, 0, 255),
+                    reference: $reference,
+                    montant: $montant,
+                    rang: $i + 1,
+                );
+            }
+
+            // Frais de la transaction : une sortie distincte, à imputer en charge.
+            if ($frais !== 0) {
+                $resultat[] = new LigneLue(
+                    date: $date,
+                    libelle: mb_substr('Frais : '.$libelle, 0, 255),
+                    reference: $reference !== null ? mb_substr($reference, 0, 94).'-FRAIS' : null,
+                    montant: -$frais,
+                    rang: $i + 1,
+                    frais: true,
+                );
+            }
         }
 
         if ($resultat === []) {
@@ -112,6 +138,13 @@ class LecteurReleve
         }
 
         throw new ReleveIllisible('Colonnes introuvables : le relevé doit avoir une colonne « Date » et une colonne « Montant » ou « Débit » / « Crédit ».');
+    }
+
+    private function avecContrepartie(string $libelle, string $contrepartie): string
+    {
+        return $contrepartie === '' || str_contains(FormatReleve::normaliser($libelle), FormatReleve::normaliser($contrepartie))
+            ? $libelle
+            : $libelle.' · '.$contrepartie;
     }
 
     private function ignoree(string $libelle, FormatReleve $format): bool

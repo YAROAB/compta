@@ -125,4 +125,12 @@ class Organisation extends Model
     {
         return $this->hasMany(PieceJustificative::class);
     }
+
+    /**
+     * @return HasMany<Immobilisation, $this>
+     */
+    public function immobilisations(): HasMany
+    {
+        return $this->hasMany(Immobilisation::class);
+    }
 }
