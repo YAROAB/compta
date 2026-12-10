@@ -15,6 +15,7 @@ import {
     Scale,
     Receipt,
     FileSpreadsheet,
+    FileText,
     FolderKanban,
     Upload,
     Wallet,
@@ -60,6 +61,7 @@ import { mobileMoney } from '@/routes/releves';
 import { index as rapprochement } from '@/routes/rapprochement';
 import { index as tresorerie } from '@/routes/tresorerie';
 import { index as tva } from '@/routes/tva';
+import { index as ventes } from '@/routes/ventes';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
 import type { NavItem } from '@/types';
@@ -70,6 +72,7 @@ const role = computed(() => page.props.organisation?.role ?? null);
 const navComptable: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
     { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Factures et devis', href: ventes(), icon: FileText },
     { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
     { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
     { title: 'Balance', href: balance(), icon: Scale },
