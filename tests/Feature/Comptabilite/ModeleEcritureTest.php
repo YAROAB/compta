@@ -5,12 +5,14 @@ namespace Tests\Feature\Comptabilite;
 use App\Actions\Comptabilite\ChargerPlanComptable;
 use App\Actions\Comptabilite\CreerExercice;
 use App\Actions\Comptabilite\CreerJournauxParDefaut;
+use App\Enums\ActionAudit;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutPeriode;
 use App\Enums\StatutPiece;
 use App\Models\Ecriture;
 use App\Models\ModeleEcriture;
 use App\Models\Organisation;
+use App\Models\TraceAudit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -201,6 +203,39 @@ class ModeleEcritureTest extends TestCase
 
         $this->assertSame(['2026-01-31', '2026-04-30', '2026-07-31'], $this->datesGenerees());
         $this->assertSame($this->user->id, $this->organisation->ecritures()->where('nature', ModeleEcriture::NATURE)->value('cree_par'));
+    }
+
+    public function test_chaque_echeance_generee_est_tracee_dans_la_piste_d_audit(): void
+    {
+        $this->abonnement();
+
+        $this->generer();
+
+        $traces = TraceAudit::where('organisation_id', $this->organisation->id)
+            ->where('action', ActionAudit::EcritureCreee)->where('description', 'like', 'Écriture récurrente%')->orderBy('id')->get();
+        $generees = $this->organisation->ecritures()->where('nature', ModeleEcriture::NATURE)->orderBy('date')->pluck('id')->all();
+
+        $this->assertSame($generees, $traces->pluck('objet_id')->all());
+        $this->assertSame('ecriture', $traces[0]->objet_type);
+        $this->assertSame($this->user->id, $traces[0]->user_id);
+        $this->assertStringContainsString('modèle Loyer', $traces[0]->description);
+        $this->assertSame('2026-01-31', $traces[0]->details['echeance']);
+        $this->assertSame('génération manuelle', $traces[0]->details['origine']);
+
+        // Une seconde génération ne refait rien et ne trace rien.
+        $this->generer();
+        $this->assertSame(3, TraceAudit::where('organisation_id', $this->organisation->id)->where('action', ActionAudit::EcritureCreee)->where('description', 'like', 'Écriture récurrente%')->count());
+    }
+
+    public function test_la_tache_planifiee_trace_sans_utilisateur(): void
+    {
+        $this->abonnement(['periodicite' => 'trimestrielle']);
+
+        $this->artisan('compta:generer-recurrentes', ['--date' => '2026-07-31'])->assertSuccessful();
+
+        $traces = TraceAudit::where('organisation_id', $this->organisation->id)->where('action', ActionAudit::EcritureCreee)->where('description', 'like', 'Écriture récurrente%')->get();
+        $this->assertCount(3, $traces);
+        $this->assertTrue($traces->every(fn (TraceAudit $t) => $t->user_id === null && $t->details['origine'] === 'tâche planifiée'));
     }
 
     public function test_utiliser_et_modifier_un_modele(): void
