@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
+use App\Enums\ActionAudit;
 use App\Enums\TypeTiers;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\TiersRequest;
 use App\Models\Compte;
@@ -16,6 +18,8 @@ use Inertia\Response;
 
 class TiersController extends Controller
 {
+    use TraceLesActions;
+
     public function index(Request $request): Response
     {
         $organisation = $this->organisation($request);
@@ -74,6 +78,7 @@ class TiersController extends Controller
         $donnees['code'] ??= $this->prochainCode($organisation, $type);
 
         $tiers = $organisation->tiers()->create($donnees);
+        $this->tracer($request, ActionAudit::Parametrage, "Tiers {$tiers->code} créé : {$tiers->nom}", $tiers);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$type->label()} {$tiers->nom} créé ({$tiers->code})."]);
 
@@ -99,6 +104,9 @@ class TiersController extends Controller
         $donnees = $request->validated();
         $donnees['code'] ??= $tiers->code;
         $tiers->update($donnees);
+        if ($tiers->wasChanged()) {
+            $this->tracer($request, ActionAudit::Parametrage, "Tiers {$tiers->code} modifié : {$tiers->nom}", $tiers, $this->modifications($tiers));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$tiers->nom} mis à jour."]);
 
