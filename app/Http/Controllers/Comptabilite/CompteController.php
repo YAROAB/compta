@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\CreerSousCompte;
+use App\Enums\ActionAudit;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Models\Compte;
 use App\Models\Organisation;
@@ -17,6 +19,8 @@ use Inertia\Response;
 
 class CompteController extends Controller
 {
+    use TraceLesActions;
+
     public function index(Request $request): Response
     {
         $organisation = $this->organisation($request);
@@ -74,6 +78,7 @@ class CompteController extends Controller
         ], ['numero' => 'numéro', 'libelle' => 'libellé']);
 
         $compte = $creer->handle($organisation, $donnees['numero'], $donnees['libelle']);
+        $this->tracer($request, ActionAudit::Parametrage, "Compte {$compte->numero} créé : {$compte->libelle}", $compte);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Compte {$compte->numero} créé."]);
 
@@ -105,6 +110,9 @@ class CompteController extends Controller
         }
 
         $compte->update($donnees);
+        if ($compte->wasChanged()) {
+            $this->tracer($request, ActionAudit::Parametrage, "Compte {$compte->numero} modifié", $compte, $this->modifications($compte));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Compte {$compte->numero} modifié."]);
 
@@ -132,6 +140,7 @@ class CompteController extends Controller
                 $parent->update(['regroupement' => false, 'lettrable' => $compte->lettrable]);
             }
         });
+        $this->tracer($request, ActionAudit::Parametrage, "Compte {$compte->numero} supprimé : {$compte->libelle}", $compte);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Compte {$compte->numero} supprimé."]);
 

@@ -33,3 +33,11 @@ Sources et choix :
 - Les comptes 92 à 99 (comptabilité analytique de gestion) ne sont pas chargés.
 
 Ce fichier doit être relu par un expert-comptable avant une mise en production.
+
+## Mobile money (à confirmer)
+
+Relevés Airtel Money, Moov Money (Flooz), Zamani Cash et Nita, importés par `config/releves.php` :
+
+- Compte : 552 « Monnaie électronique, téléphone portable », un sous-compte par opérateur (5521, 5522…) et un journal de trésorerie rattaché. Frais de transaction : 6317 « Frais sur instruments de monnaie électronique » (présent dans les deux plans). À confirmer par l'expert-comptable, ainsi que le traitement de la TVA éventuelle sur ces frais.
+- Formats de fichiers : aucun opérateur ne publie de spécification d'export. Les en-têtes reconnus (type d'opération, frais, statut…) viennent d'exemples courants et doivent être vérifiés sur de vrais relevés de chaque opérateur ; on les corrige dans `config/releves.php` sans toucher au code.
+- Hypothèse : la colonne « Frais » s'ajoute au montant de la transaction (frais à la charge de l'organisation, débités en plus). Si un opérateur inclut les frais dans le montant, son format doit être adapté.

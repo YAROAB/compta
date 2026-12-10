@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\ImporterReleve;
 use App\Actions\Comptabilite\Rapprocher;
+use App\Enums\ActionAudit;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Models\Compte;
 use App\Models\LigneEcriture;
@@ -30,6 +32,8 @@ use Inertia\Response;
  */
 class RapprochementController extends Controller
 {
+    use TraceLesActions;
+
     public const LIGNES_MAX = 500;
 
     public function index(Request $request, RapprochementBancaire $rapprochement): Response
@@ -163,6 +167,8 @@ class RapprochementController extends Controller
             $request->user(),
         );
 
+        $this->tracer($request, ActionAudit::ReleveImporte, "Relevé « {$fichier->getClientOriginalName()} » importé sur le compte {$compte->numero} : {$releve->nombre_lignes} opération(s), {$releve->nombre_doublons} doublon(s)", $releve);
+
         $message = "{$releve->nombre_lignes} opération(s) importée(s)";
         $message .= $releve->nombre_doublons ? ", {$releve->nombre_doublons} déjà connue(s)." : '.';
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
@@ -179,12 +185,17 @@ class RapprochementController extends Controller
             'lignes_ecriture' => ['required', 'array', 'max:'.self::LIGNES_MAX], 'lignes_ecriture.*' => ['integer'],
         ]);
 
-        $rapprocher->handle(
+        $rapprochement = $rapprocher->handle(
             $organisation,
             array_map('intval', $request->input('lignes_releve')),
             array_map('intval', $request->input('lignes_ecriture')),
             $request->user(),
         );
+        $this->tracer($request, ActionAudit::Rapprochement, 'Rapprochement manuel de '.count($request->input('lignes_releve')).' ligne(s) de relevé', null, [
+            'rapprochement_id' => $rapprochement->id,
+            'lignes_releve' => array_map('intval', $request->input('lignes_releve')),
+            'lignes_ecriture' => array_map('intval', $request->input('lignes_ecriture')),
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Lignes rapprochées.']);
 
@@ -211,6 +222,9 @@ class RapprochementController extends Controller
 
             return count($request->input('paires'));
         });
+        $this->tracer($request, ActionAudit::Rapprochement, "{$nombre} proposition(s) de rapprochement acceptée(s)", null, [
+            'paires' => array_map(fn (array $p) => [(int) $p['ligne_releve_id'], (int) $p['ligne_ecriture_id']], $request->input('paires')),
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$nombre} rapprochement(s) enregistré(s)."]);
 
@@ -224,6 +238,7 @@ class RapprochementController extends Controller
         Gate::authorize('saisir', $organisation);
 
         $rapprochement->delete();
+        $this->tracer($request, ActionAudit::RapprochementAnnule, 'Rapprochement annulé', null, ['rapprochement_id' => $rapprochement->id]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Rapprochement annulé.']);
 
@@ -243,6 +258,7 @@ class RapprochementController extends Controller
             Rapprochement::whereIn('id', $releve->lignes()->whereNotNull('rapprochement_id')->select('rapprochement_id'))->delete();
             $releve->delete();
         });
+        $this->tracer($request, ActionAudit::ReleveSupprime, "Relevé « {$releve->fichier} » supprimé", $releve);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Relevé supprimé.']);
 

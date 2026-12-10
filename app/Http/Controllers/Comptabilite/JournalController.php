@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Comptabilite;
 
+use App\Enums\ActionAudit;
 use App\Enums\TypeJournal;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\JournalRequest;
 use App\Models\Compte;
@@ -16,6 +18,8 @@ use Inertia\Response;
 
 class JournalController extends Controller
 {
+    use TraceLesActions;
+
     public function index(Request $request): Response
     {
         $organisation = $request->user()->currentOrganisation;
@@ -57,6 +61,7 @@ class JournalController extends Controller
         Gate::authorize('parametrer', $organisation);
 
         $journal = $organisation->journaux()->create($request->validated());
+        $this->tracer($request, ActionAudit::Parametrage, "Journal {$journal->code} créé : {$journal->libelle}", $journal);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Journal {$journal->code} créé."]);
 
@@ -75,6 +80,9 @@ class JournalController extends Controller
         }
 
         $journal->update($donnees);
+        if ($journal->wasChanged()) {
+            $this->tracer($request, ActionAudit::Parametrage, "Journal {$journal->code} modifié", $journal, $this->modifications($journal));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Journal {$journal->code} mis à jour."]);
 
@@ -90,6 +98,7 @@ class JournalController extends Controller
         }
 
         $journal->delete();
+        $this->tracer($request, ActionAudit::Parametrage, "Journal {$journal->code} supprimé : {$journal->libelle}", $journal);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Journal {$journal->code} supprimé."]);
 

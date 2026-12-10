@@ -19,6 +19,7 @@ import {
     FileSpreadsheet,
     FolderKanban,
     Wallet,
+    Warehouse,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -63,6 +64,7 @@ import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
 import { index as balanceAgee } from '@/routes/balance-agee';
 import { index as lettrage } from '@/routes/lettrage';
+import { index as immobilisations } from '@/routes/immobilisations';
 import { index as rapprochement } from '@/routes/rapprochement';
 import { index as tva } from '@/routes/tva';
 import { index as organisations } from '@/routes/organisations';
@@ -94,6 +96,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
     { title: 'TVA', href: tva(), icon: Receipt },
+    { title: 'Immobilisations', href: immobilisations(), icon: Warehouse },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
     { title: 'Projets', href: projets(), icon: FolderKanban },
     { title: 'Journaux', href: journaux(), icon: Library },
