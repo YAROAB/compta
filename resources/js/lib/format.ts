@@ -37,3 +37,11 @@ export function aujourdhui(): string {
         String(d.getDate()).padStart(2, '0'),
     ].join('-');
 }
+
+/** Date et heure courtes, à l'heure de l'appareil : 09/12/2026 21:18. */
+export function formatDateHeure(iso: string): string {
+    return new Intl.DateTimeFormat('fr-FR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+    }).format(new Date(iso));
+}

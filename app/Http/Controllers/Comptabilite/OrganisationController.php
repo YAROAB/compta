@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\CreerOrganisation;
+use App\Actions\Comptabilite\Tracer;
+use App\Enums\ActionAudit;
 use App\Enums\Referentiel;
 use App\Enums\RegimeFiscal;
 use App\Enums\RoleOrganisation;
 use App\Enums\SystemeComptable;
+use App\Http\Controllers\Concerns\TraceLesActions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comptabilite\OrganisationRequest;
 use App\Models\Organisation;
@@ -18,6 +21,8 @@ use Inertia\Response;
 
 class OrganisationController extends Controller
 {
+    use TraceLesActions;
+
     public function index(Request $request): Response
     {
         $organisations = $request->user()->organisations()->orderBy('nom')->get()
@@ -64,6 +69,9 @@ class OrganisationController extends Controller
         Gate::authorize('update', $organisation);
 
         $organisation->update($request->validated());
+        if ($organisation->wasChanged()) {
+            app(Tracer::class)->handle($organisation, $request->user(), ActionAudit::OrganisationModifiee, 'Paramètres de l\'organisation modifiés', $organisation, $this->modifications($organisation));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Organisation mise à jour.']);
 
