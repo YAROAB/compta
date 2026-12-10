@@ -121,6 +121,8 @@ export function prefixesSuggeres(typeJournal: string, sens: Sens): string[] {
 export type Avertissement = {
     /** Index de la ligne concernée, ou null pour l'écriture entière. */
     ligne: number | null;
+    /** Nature du contrôle, pour ne pas dire deux fois la même chose. */
+    code?: 'famille' | 'sens' | 'tva-nature';
     message: string;
     correction?: {
         libelle: string;
@@ -157,8 +159,7 @@ function controlerSens(c: Contexte, regle: RegleJournal): Avertissement[] {
         const numero = c.numeros.get(ligne.compte_id ?? 0);
         const sens = sensSaisi(ligne);
 
-        // Une ligne de TVA liée suit déjà sa ligne hors taxe.
-        if (!numero || !sens || ligne.source) {
+        if (!numero || !sens) {
             return;
         }
 
@@ -200,6 +201,7 @@ function controlerSens(c: Contexte, regle: RegleJournal): Avertissement[] {
 
             return {
                 ligne: index,
+                code: 'sens',
                 message: `Le compte ${numero} est au ${sens} : dans ${regle.nom}, il se saisit d'habitude au ${attendu}.`,
                 correction: {
                     libelle: `Passer au ${attendu}`,
@@ -226,6 +228,7 @@ function controlerAilleurs(
 
             return {
                 ligne: index,
+                code: 'famille' as const,
                 message:
                     explication?.message ??
                     `Le compte ${numero} est inhabituel dans ${regle.nom} : vérifiez le compte ou le journal.`,
@@ -379,12 +382,140 @@ function controlerTiers(c: Contexte): Avertissement[] {
     });
 }
 
+/**
+ * Cohérence d'une facture, quel que soit le journal : le tiers porte le
+ * TTC, la charge ou le produit le hors taxe, et la TVA va du même côté que
+ * le hors taxe, avec le compte de sa nature (445 achats, 443 ventes).
+ */
+function controlerFacture(c: Contexte, avecRegle: boolean): Avertissement[] {
+    const indexees = c.lignes
+        .map((ligne, index) => ({
+            ligne,
+            index,
+            numero: c.numeros.get(ligne.compte_id ?? 0) ?? '',
+            sens: sensSaisi(ligne),
+        }))
+        .filter((l) => l.numero !== '' && l.sens !== null);
+    const tva = indexees.filter((l) => commencePar(l.numero, ['443', '445']));
+    const bases = indexees.filter(
+        (l) =>
+            commencePar(l.numero, ['2', '6', '7']) &&
+            !commencePar(l.numero, ['28', '29']),
+    );
+    const tiers = indexees.filter((l) =>
+        commencePar(l.numero, ['40', '41', '481']),
+    );
+
+    if (tva.length === 0 || bases.length === 0) {
+        return [];
+    }
+
+    const avertissements: Avertissement[] = [];
+    const vente = bases.every((l) => l.numero.startsWith('7'));
+    const achat = bases.every((l) => !l.numero.startsWith('7'));
+    const sensBase = bases.every((l) => l.sens === bases[0].sens)
+        ? bases[0].sens
+        : null;
+
+    for (const t of tva) {
+        const recuperable = t.numero.startsWith('445');
+
+        // TVA d'achat sur une vente, ou l'inverse.
+        if ((vente && recuperable) || (achat && !recuperable)) {
+            const taxe =
+                c.taxes.find((x) => x.id === t.ligne.taxe_id) ??
+                c.taxes.find(
+                    (x) =>
+                        (recuperable
+                            ? x.compte_deductible_id
+                            : x.compte_collecte_id) === t.ligne.compte_id,
+                );
+            const bon = recuperable
+                ? taxe?.compte_collecte_id
+                : taxe?.compte_deductible_id;
+            const numeroBon = c.numeros.get(bon ?? 0);
+
+            avertissements.push({
+                ligne: t.index,
+                code: 'tva-nature',
+                message: vente
+                    ? `Le ${t.numero} est la TVA récupérable des achats : sur une vente, la TVA facturée au client se porte au 443.`
+                    : `Le ${t.numero} est la TVA facturée des ventes : sur un achat, la TVA récupérable se porte au 445.`,
+                correction:
+                    bon && numeroBon
+                        ? {
+                              libelle: `Remplacer par ${numeroBon}`,
+                              appliquer: (lignes) => {
+                                  lignes[t.index].compte_id = bon;
+                              },
+                          }
+                        : undefined,
+            });
+        }
+
+        // Dans un journal d'achats ou de ventes, le contrôle du sens le dit.
+        if (!avecRegle && sensBase && t.sens !== sensBase) {
+            const cote = sensBase === 'debit' ? 'débit' : 'crédit';
+
+            avertissements.push({
+                ligne: t.index,
+                code: 'sens',
+                message: `La TVA se porte du même côté que le montant hors taxe, donc au ${cote}.`,
+                correction: {
+                    libelle: `Passer au ${cote}`,
+                    appliquer: (lignes) => inverser(lignes[t.index]),
+                },
+            });
+        }
+    }
+
+    // Hors taxe et TTC échangés entre le tiers et la charge ou le produit.
+    const somme = (lignes: { ligne: LigneSaisie }[]) =>
+        lignes.reduce((total, l) => total + montant(l.ligne), 0);
+    const ht = somme(bases);
+    const taxes = somme(tva);
+    const ttc = somme(tiers);
+
+    if (tiers.length > 0 && ttc !== ht + taxes && ht === ttc + taxes) {
+        const nature = vente ? 'le produit' : 'la charge';
+        const seuls = bases.length === 1 && tiers.length === 1;
+
+        avertissements.push({
+            ligne: null,
+            message: `Hors taxe et TTC inversés : le tiers doit porter le TTC (${formatMontant(ht / 100)}) et ${nature} le hors taxe (${formatMontant(ttc / 100)}).`,
+            correction: seuls
+                ? {
+                      libelle: 'Échanger les deux montants',
+                      appliquer: (lignes) => {
+                          const base = lignes[bases[0].index];
+                          const compteTiers = lignes[tiers[0].index];
+
+                          base[bases[0].sens!] = versSaisie(ttc);
+                          compteTiers[tiers[0].sens!] = versSaisie(ht);
+                      },
+                  }
+                : undefined,
+        });
+    }
+
+    return avertissements;
+}
+
 export function controler(c: Contexte): Avertissement[] {
     const regle = regles[c.typeJournal];
+    const avecRegle = !!regle && c.typeJournal !== 'tresorerie';
+    const facture = controlerFacture(c, avecRegle);
+    // Une TVA de la mauvaise nature est déjà expliquée, avec sa correction.
+    const expliquees = new Set(
+        facture.filter((a) => a.code === 'tva-nature').map((a) => a.ligne),
+    );
 
     return [
-        ...(regle && c.typeJournal !== 'tresorerie'
-            ? controlerSens(c, regle)
+        ...facture,
+        ...(avecRegle
+            ? controlerSens(c, regle).filter(
+                  (a) => !expliquees.has(a.ligne) || a.code === undefined,
+              )
             : []),
         ...(c.typeJournal === 'tresorerie' ? controlerTresorerie(c) : []),
         ...controlerTva(c),
