@@ -1,10 +1,19 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { CheckCircle2, Pencil, Trash2, Undo2 } from '@lucide/vue';
+import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
+import {
+    BookmarkPlus,
+    CheckCircle2,
+    History,
+    Pencil,
+    Trash2,
+    Undo2,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import EcritureController from '@/actions/App/Http/Controllers/Comptabilite/EcritureController';
+import ModeleEcritureController from '@/actions/App/Http/Controllers/Comptabilite/ModeleEcritureController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import PlanningModeleFields from '@/components/PlanningModeleFields.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,8 +26,14 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { aujourdhui, formatDate, formatMontant } from '@/lib/format';
+import {
+    aujourdhui,
+    formatDate,
+    formatDateHeure,
+    formatMontant,
+} from '@/lib/format';
 import { edit, index, show } from '@/routes/ecritures';
+import type { Option } from '@/types';
 
 defineOptions({
     layout: {
@@ -60,8 +75,21 @@ const props = defineProps<{
         lignes: Ligne[];
     };
     peutModifier: boolean;
+    peutValider: boolean;
     peutContrePasser: boolean;
+    historique:
+        | {
+              id: number;
+              action: string;
+              utilisateur: string | null;
+              le: string;
+          }[]
+        | null;
+    peutSaisir?: boolean;
+    periodicites?: Option[];
 }>();
+
+const enregistrementModele = ref(false);
 
 const page = usePage();
 const erreurs = computed(() => page.props.errors as Record<string, string>);
@@ -267,7 +295,7 @@ const dateValidation = computed(() =>
         </p>
 
         <div v-if="peutModifier" class="flex flex-wrap gap-2">
-            <Button :disabled="enCours" @click="valider">
+            <Button v-if="peutValider" :disabled="enCours" @click="valider">
                 <CheckCircle2 />Valider
             </Button>
             <Button as-child variant="outline">
@@ -281,16 +309,48 @@ const dateValidation = computed(() =>
                 <Trash2 />Supprimer
             </Button>
         </div>
-        <p v-if="peutModifier" class="text-xs text-muted-foreground">
+        <p
+            v-if="peutModifier && !peutValider"
+            class="text-xs text-muted-foreground"
+        >
+            Un comptable doit valider ce brouillard.
+        </p>
+        <p v-if="peutValider" class="text-xs text-muted-foreground">
             Une fois validée, l'écriture est numérotée et ne peut plus être
             modifiée : seule une contre-passation l'annule.
         </p>
 
-        <div v-if="peutContrePasser">
-            <Button variant="outline" @click="contrePassation = true">
+        <div v-if="peutContrePasser || peutSaisir" class="flex flex-wrap gap-2">
+            <Button
+                v-if="peutContrePasser"
+                variant="outline"
+                @click="contrePassation = true"
+            >
                 <Undo2 />Contre-passer
             </Button>
+            <Button
+                v-if="peutSaisir"
+                variant="ghost"
+                @click="enregistrementModele = true"
+            >
+                <BookmarkPlus />Enregistrer comme modèle
+            </Button>
         </div>
+
+        <section v-if="historique?.length" class="space-y-2">
+            <h3 class="flex items-center gap-2 text-sm font-medium">
+                <History class="size-4" />Historique
+            </h3>
+            <ol class="space-y-1 border-l pl-3 text-sm">
+                <li v-for="h in historique" :key="h.id">
+                    <span class="font-medium">{{ h.action }}</span>
+                    <span class="text-muted-foreground">
+                        · {{ h.utilisateur ?? '—' }} ·
+                        {{ formatDateHeure(h.le) }}
+                    </span>
+                </li>
+            </ol>
+        </section>
     </div>
 
     <Dialog v-model:open="suppression">
@@ -342,6 +402,35 @@ const dateValidation = computed(() =>
                     Créer la contre-passation
                 </Button>
             </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog v-model:open="enregistrementModele">
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Enregistrer comme modèle</DialogTitle>
+                <DialogDescription>
+                    Les lignes de cette écriture serviront de modèle. Avec une
+                    répétition, chaque échéance (loyer, salaires…) est générée
+                    au brouillard.
+                </DialogDescription>
+            </DialogHeader>
+            <Form
+                v-bind="ModeleEcritureController.store.form(ecriture.id)"
+                class="grid gap-4"
+                @success="enregistrementModele = false"
+                v-slot="{ errors, processing }"
+            >
+                <PlanningModeleFields
+                    :periodicites="periodicites ?? []"
+                    :errors="errors"
+                />
+                <DialogFooter>
+                    <Button type="submit" :disabled="processing">
+                        Enregistrer le modèle
+                    </Button>
+                </DialogFooter>
+            </Form>
         </DialogContent>
     </Dialog>
 </template>

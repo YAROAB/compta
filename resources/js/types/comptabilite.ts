@@ -10,6 +10,14 @@ export type OrganisationCourante = {
     referentiel: 'syscohada' | 'sycebnl';
     referentiel_label: string;
     devise: string;
+    role:
+        | 'admin'
+        | 'comptable'
+        | 'aide_comptable'
+        | 'auditeur'
+        | 'lecteur'
+        | 'client'
+        | null;
 };
 
 export type OrganisationResume = {
@@ -144,4 +152,28 @@ export type Projet = {
     date_debut: string;
     date_fin: string;
     actif: boolean;
+};
+
+export type TaxeVente = {
+    id: number;
+    code: string;
+    libelle: string;
+    taux: string;
+};
+
+export type LigneVenteSaisie = {
+    designation: string;
+    quantite: string;
+    prix_unitaire: string;
+    taxe_id: number | null;
+    compte_id: number | null;
+};
+
+export type DocumentVenteSaisie = {
+    tiers_id: number | null;
+    date: string;
+    date_echeance: string;
+    objet: string;
+    notes: string;
+    lignes: LigneVenteSaisie[];
 };
