@@ -3,6 +3,7 @@
 use App\Http\Controllers\Comptabilite\AccesClientController;
 use App\Http\Controllers\Comptabilite\AuditController;
 use App\Http\Controllers\Comptabilite\BalanceAgeeController;
+use App\Http\Controllers\Comptabilite\BudgetController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Comptabilite\PieceDeposeeController;
 use App\Http\Controllers\Comptabilite\ProjetController;
 use App\Http\Controllers\Comptabilite\RapprochementController;
 use App\Http\Controllers\Comptabilite\TiersController;
+use App\Http\Controllers\Comptabilite\TresorerieController;
 use App\Http\Controllers\Comptabilite\TvaController;
 use App\Http\Middleware\EnsureOrganisationSelected;
 use App\Http\Middleware\LimiterEspaceClient;
@@ -146,6 +148,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('rapprochement/propositions', [RapprochementController::class, 'accepter'])->name('rapprochement.accepter');
         Route::delete('rapprochement/releves/{releve}', [RapprochementController::class, 'supprimerReleve'])->name('rapprochement.releves.destroy');
         Route::delete('rapprochement/{rapprochement}', [RapprochementController::class, 'defaire'])->name('rapprochement.destroy');
+
+        Route::get('budget', [BudgetController::class, 'index'])->name('budget.index');
+        Route::post('budget', [BudgetController::class, 'store'])->name('budget.store');
+        Route::delete('budget/{exercice}/{compte}', [BudgetController::class, 'destroy'])->name('budget.destroy');
+        Route::post('budget/{exercice}/reprendre', [BudgetController::class, 'reprendre'])->name('budget.reprendre');
+
+        Route::get('tresorerie', [TresorerieController::class, 'index'])->name('tresorerie.index');
 
         Route::get('immobilisations', [ImmobilisationController::class, 'index'])->name('immobilisations.index');
         Route::get('immobilisations/create', [ImmobilisationController::class, 'create'])->name('immobilisations.create');

@@ -18,6 +18,8 @@ import {
     FolderKanban,
     Upload,
     Wallet,
+    PiggyBank,
+    TrendingUp,
     Warehouse,
     Inbox,
     UserPlus,
@@ -39,6 +41,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
+import { index as budget } from '@/routes/budget';
 import { index as accesClients } from '@/routes/acces-clients';
 import { index as audit } from '@/routes/audit';
 import { index as comptes } from '@/routes/comptes';
@@ -55,6 +58,7 @@ import { index as lettrage } from '@/routes/lettrage';
 import { index as immobilisations } from '@/routes/immobilisations';
 import { mobileMoney } from '@/routes/releves';
 import { index as rapprochement } from '@/routes/rapprochement';
+import { index as tresorerie } from '@/routes/tresorerie';
 import { index as tva } from '@/routes/tva';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
@@ -74,6 +78,8 @@ const navComptable: NavItem[] = [
     { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
     { title: 'Mobile money', href: mobileMoney(), icon: Smartphone },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
+    { title: 'Prévision de trésorerie', href: tresorerie(), icon: TrendingUp },
+    { title: 'Budget', href: budget(), icon: PiggyBank },
     { title: 'TVA', href: tva(), icon: Receipt },
     { title: 'Immobilisations', href: immobilisations(), icon: Warehouse },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
