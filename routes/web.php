@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Comptabilite\AccesClientController;
 use App\Http\Controllers\Comptabilite\AuditController;
+use App\Http\Controllers\Comptabilite\BalanceAgeeController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
@@ -124,6 +125,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('lettrage', [LettrageController::class, 'index'])->name('lettrage.index');
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
+
+        Route::get('balance-agee', [BalanceAgeeController::class, 'index'])->name('balance-agee.index');
+        Route::get('relances/{tiers}', [BalanceAgeeController::class, 'relance'])->name('relances.show');
 
         Route::get('releves/mobile-money', [MobileMoneyController::class, 'index'])->name('releves.mobile-money');
         Route::post('releves/mobile-money', [MobileMoneyController::class, 'store'])->name('releves.mobile-money.store');

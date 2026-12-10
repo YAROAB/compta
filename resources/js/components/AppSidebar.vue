@@ -4,6 +4,7 @@ import {
     BookText,
     Building2,
     CalendarRange,
+    Hourglass,
     LayoutGrid,
     Users,
     Library,
@@ -49,6 +50,7 @@ import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
 import { index as imports } from '@/routes/imports';
 import { index as journaux } from '@/routes/journaux';
+import { index as balanceAgee } from '@/routes/balance-agee';
 import { index as lettrage } from '@/routes/lettrage';
 import { index as immobilisations } from '@/routes/immobilisations';
 import { mobileMoney } from '@/routes/releves';
@@ -69,6 +71,7 @@ const navComptable: NavItem[] = [
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
+    { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
     { title: 'Mobile money', href: mobileMoney(), icon: Smartphone },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
     { title: 'TVA', href: tva(), icon: Receipt },

@@ -4,6 +4,7 @@ import {
     BookText,
     Building2,
     CalendarRange,
+    Hourglass,
     LayoutGrid,
     Menu,
     Search,
@@ -61,6 +62,7 @@ import { index as etats } from '@/routes/etats';
 import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
+import { index as balanceAgee } from '@/routes/balance-agee';
 import { index as lettrage } from '@/routes/lettrage';
 import { index as immobilisations } from '@/routes/immobilisations';
 import { index as rapprochement } from '@/routes/rapprochement';
@@ -91,6 +93,7 @@ const mainNavItems: NavItem[] = [
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
+    { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
     { title: 'TVA', href: tva(), icon: Receipt },
     { title: 'Immobilisations', href: immobilisations(), icon: Warehouse },
