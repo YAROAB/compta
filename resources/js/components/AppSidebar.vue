@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookText,
+    ClipboardList,
     Building2,
     CalendarRange,
     Hourglass,
@@ -65,61 +66,143 @@ import { index as declarations } from '@/routes/declarations';
 import { index as ventes } from '@/routes/ventes';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
-import type { NavItem } from '@/types';
+import type { NavGroup, NavItem } from '@/types';
 
 const page = usePage();
 const role = computed(() => page.props.organisation?.role ?? null);
 
-const navComptable: NavItem[] = [
+const accueil: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
-    { title: 'Écritures', href: ecritures(), icon: NotebookPen },
-    { title: 'Factures et devis', href: ventes(), icon: FileText },
-    { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
-    { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
-    { title: 'Balance', href: balance(), icon: Scale },
-    { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
-    { title: 'Lettrage', href: lettrage(), icon: Link2 },
-    { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
-    { title: 'Mobile money', href: mobileMoney(), icon: Smartphone },
-    { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
-    { title: 'Prévision de trésorerie', href: tresorerie(), icon: TrendingUp },
-    { title: 'Budget', href: budget(), icon: PiggyBank },
-    { title: 'TVA', href: tva(), icon: Receipt },
-    { title: 'Déclarations du mois', href: declarations(), icon: FileText },
-    { title: 'Immobilisations', href: immobilisations(), icon: Warehouse },
-    { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
-    { title: 'Projets', href: projets(), icon: FolderKanban },
-    { title: 'Journaux', href: journaux(), icon: Library },
-    { title: 'Plan comptable', href: comptes(), icon: BookText },
-    { title: 'Tiers', href: tiers(), icon: Users },
-    { title: 'Exercices', href: exercices(), icon: CalendarRange },
-    { title: 'Import Excel', href: imports(), icon: Upload },
-    { title: 'Organisations', href: organisations(), icon: Building2 },
 ];
 
-const mainNavItems = computed<NavItem[]>(() => {
+// Les groupes suivent le fil du travail comptable : on saisit, on suit les
+// tiers et la trésorerie, on déclare, on consulte, on pilote, on paramètre.
+const groupes = computed<NavGroup[]>(() => {
     if (role.value === 'client') {
         return [
-            { title: 'Mes pièces', href: depot(), icon: Inbox },
-            { title: 'Organisations', href: organisations(), icon: Building2 },
+            {
+                title: 'Espace client',
+                items: [
+                    { title: 'Mes pièces', href: depot(), icon: Inbox },
+                    {
+                        title: 'Organisations',
+                        href: organisations(),
+                        icon: Building2,
+                    },
+                ],
+            },
         ];
     }
 
-    // Piste d'audit : administrateur, comptable et auditeur.
-    const items = ['admin', 'comptable', 'auditeur'].includes(role.value ?? '')
-        ? [
-              ...navComptable.slice(0, -1),
-              { title: "Piste d'audit", href: audit(), icon: ShieldCheck },
-              ...navComptable.slice(-1),
-          ]
-        : navComptable;
+    const parametrage: NavItem[] = [
+        { title: 'Plan comptable', href: comptes(), icon: BookText },
+        { title: 'Journaux', href: journaux(), icon: Library },
+        { title: 'Exercices', href: exercices(), icon: CalendarRange },
+        { title: 'Import Excel', href: imports(), icon: Upload },
+    ];
 
-    return role.value === 'admin'
-        ? [
-              ...items,
-              { title: 'Accès clients', href: accesClients(), icon: UserPlus },
-          ]
-        : items;
+    // Piste d'audit : administrateur, comptable et auditeur.
+    if (['admin', 'comptable', 'auditeur'].includes(role.value ?? '')) {
+        parametrage.push({
+            title: "Piste d'audit",
+            href: audit(),
+            icon: ShieldCheck,
+        });
+    }
+
+    if (role.value === 'admin') {
+        parametrage.push({
+            title: 'Accès clients',
+            href: accesClients(),
+            icon: UserPlus,
+        });
+    }
+
+    parametrage.push({
+        title: 'Organisations',
+        href: organisations(),
+        icon: Building2,
+    });
+
+    return [
+        {
+            title: 'Saisie',
+            items: [
+                { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+                { title: 'Factures et devis', href: ventes(), icon: FileText },
+                { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
+            ],
+        },
+        {
+            title: 'Tiers',
+            items: [
+                { title: 'Tiers', href: tiers(), icon: Users },
+                { title: 'Lettrage', href: lettrage(), icon: Link2 },
+                { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
+            ],
+        },
+        {
+            title: 'Trésorerie',
+            items: [
+                {
+                    title: 'Recettes et dépenses',
+                    href: recettesDepenses(),
+                    icon: Wallet,
+                },
+                {
+                    title: 'Rapprochement bancaire',
+                    href: rapprochement(),
+                    icon: Landmark,
+                },
+                {
+                    title: 'Mobile money',
+                    href: mobileMoney(),
+                    icon: Smartphone,
+                },
+                {
+                    title: 'Prévision de trésorerie',
+                    href: tresorerie(),
+                    icon: TrendingUp,
+                },
+            ],
+        },
+        {
+            title: 'Fiscalité',
+            items: [
+                { title: 'TVA', href: tva(), icon: Receipt },
+                {
+                    title: 'Déclarations du mois',
+                    href: declarations(),
+                    icon: ClipboardList,
+                },
+            ],
+        },
+        {
+            title: 'Consultation et états',
+            items: [
+                { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
+                { title: 'Balance', href: balance(), icon: Scale },
+                {
+                    title: 'États financiers',
+                    href: etats(),
+                    icon: FileSpreadsheet,
+                },
+            ],
+        },
+        {
+            title: 'Pilotage',
+            items: [
+                { title: 'Budget', href: budget(), icon: PiggyBank },
+                { title: 'Projets', href: projets(), icon: FolderKanban },
+                {
+                    title: 'Immobilisations',
+                    href: immobilisations(),
+                    icon: Warehouse,
+                },
+            ],
+        },
+        { title: 'Paramétrage', items: parametrage },
+    ];
 });
 </script>
 
@@ -139,7 +222,10 @@ const mainNavItems = computed<NavItem[]>(() => {
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain
+                :items="role === 'client' ? [] : accueil"
+                :groupes="groupes"
+            />
         </SidebarContent>
 
         <SidebarFooter>
