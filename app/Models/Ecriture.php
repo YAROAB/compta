@@ -56,6 +56,11 @@ class Ecriture extends Model
 
     public const NATURE_AFFECTATION_RESULTAT = 'affectation_resultat';
 
+    /** Dotations aux amortissements de l'exercice (registre des immobilisations). */
+    public const NATURE_DOTATIONS_AMORTISSEMENTS = 'dotations_amortissements';
+
+    public const NATURE_SORTIE_IMMOBILISATION = 'sortie_immobilisation';
+
     public function estValidee(): bool
     {
         return $this->statut === StatutPiece::Validee;

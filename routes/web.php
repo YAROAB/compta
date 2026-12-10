@@ -10,6 +10,7 @@ use App\Http\Controllers\Comptabilite\DossierController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
+use App\Http\Controllers\Comptabilite\ImmobilisationController;
 use App\Http\Controllers\Comptabilite\ImportController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
@@ -141,6 +142,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('rapprochement/propositions', [RapprochementController::class, 'accepter'])->name('rapprochement.accepter');
         Route::delete('rapprochement/releves/{releve}', [RapprochementController::class, 'supprimerReleve'])->name('rapprochement.releves.destroy');
         Route::delete('rapprochement/{rapprochement}', [RapprochementController::class, 'defaire'])->name('rapprochement.destroy');
+
+        Route::get('immobilisations', [ImmobilisationController::class, 'index'])->name('immobilisations.index');
+        Route::get('immobilisations/create', [ImmobilisationController::class, 'create'])->name('immobilisations.create');
+        Route::post('immobilisations', [ImmobilisationController::class, 'store'])->name('immobilisations.store');
+        Route::get('immobilisations/{immobilisation}', [ImmobilisationController::class, 'show'])->name('immobilisations.show');
+        Route::get('immobilisations/{immobilisation}/edit', [ImmobilisationController::class, 'edit'])->name('immobilisations.edit');
+        Route::put('immobilisations/{immobilisation}', [ImmobilisationController::class, 'update'])->name('immobilisations.update');
+        Route::delete('immobilisations/{immobilisation}', [ImmobilisationController::class, 'destroy'])->name('immobilisations.destroy');
+        Route::post('immobilisations/{immobilisation}/sortie', [ImmobilisationController::class, 'sortir'])->name('immobilisations.sortir');
+        Route::post('exercices/{exercice}/dotations', [ImmobilisationController::class, 'dotations'])->name('immobilisations.dotations');
 
         Route::get('piste-audit', [AuditController::class, 'index'])->name('audit.index');
         Route::get('piste-audit/export', [AuditController::class, 'exporter'])->name('audit.export');
