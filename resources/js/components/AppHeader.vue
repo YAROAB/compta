@@ -4,6 +4,7 @@ import {
     BookText,
     Building2,
     CalendarRange,
+    Hourglass,
     LayoutGrid,
     Menu,
     Search,
@@ -19,6 +20,9 @@ import {
     FileSpreadsheet,
     FolderKanban,
     Wallet,
+    PiggyBank,
+    TrendingUp,
+    Warehouse,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -55,14 +59,18 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
+import { index as budget } from '@/routes/budget';
 import { index as comptes } from '@/routes/comptes';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as etats } from '@/routes/etats';
 import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
 import { index as journaux } from '@/routes/journaux';
+import { index as balanceAgee } from '@/routes/balance-agee';
 import { index as lettrage } from '@/routes/lettrage';
+import { index as immobilisations } from '@/routes/immobilisations';
 import { index as rapprochement } from '@/routes/rapprochement';
+import { index as tresorerie } from '@/routes/tresorerie';
 import { index as tva } from '@/routes/tva';
 import { index as declarations } from '@/routes/declarations';
 import { index as organisations } from '@/routes/organisations';
@@ -91,9 +99,13 @@ const mainNavItems: NavItem[] = [
     { title: 'Balance', href: balance(), icon: Scale },
     { title: 'Recettes et dépenses', href: recettesDepenses(), icon: Wallet },
     { title: 'Lettrage', href: lettrage(), icon: Link2 },
+    { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
     { title: 'Rapprochement bancaire', href: rapprochement(), icon: Landmark },
+    { title: 'Prévision de trésorerie', href: tresorerie(), icon: TrendingUp },
+    { title: 'Budget', href: budget(), icon: PiggyBank },
     { title: 'TVA', href: tva(), icon: Receipt },
     { title: 'Déclarations du mois', href: declarations(), icon: FileText },
+    { title: 'Immobilisations', href: immobilisations(), icon: Warehouse },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
     { title: 'Projets', href: projets(), icon: FolderKanban },
     { title: 'Journaux', href: journaux(), icon: Library },

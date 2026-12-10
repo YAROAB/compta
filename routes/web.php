@@ -1,14 +1,19 @@
 <?php
 
+use App\Http\Controllers\Comptabilite\AccesClientController;
 use App\Http\Controllers\Comptabilite\AuditController;
+use App\Http\Controllers\Comptabilite\BalanceAgeeController;
+use App\Http\Controllers\Comptabilite\BudgetController;
 use App\Http\Controllers\Comptabilite\CompteController;
 use App\Http\Controllers\Comptabilite\ConsultationController;
 use App\Http\Controllers\Comptabilite\DashboardController;
 use App\Http\Controllers\Comptabilite\DeclarationController;
+use App\Http\Controllers\Comptabilite\DepotController;
 use App\Http\Controllers\Comptabilite\DossierController;
 use App\Http\Controllers\Comptabilite\EcritureController;
 use App\Http\Controllers\Comptabilite\EtatsController;
 use App\Http\Controllers\Comptabilite\ExerciceController;
+use App\Http\Controllers\Comptabilite\ImmobilisationController;
 use App\Http\Controllers\Comptabilite\ImportController;
 use App\Http\Controllers\Comptabilite\JournalController;
 use App\Http\Controllers\Comptabilite\LettrageController;
@@ -16,11 +21,14 @@ use App\Http\Controllers\Comptabilite\MobileMoneyController;
 use App\Http\Controllers\Comptabilite\ModeleEcritureController;
 use App\Http\Controllers\Comptabilite\OrganisationController;
 use App\Http\Controllers\Comptabilite\PieceController;
+use App\Http\Controllers\Comptabilite\PieceDeposeeController;
 use App\Http\Controllers\Comptabilite\ProjetController;
 use App\Http\Controllers\Comptabilite\RapprochementController;
 use App\Http\Controllers\Comptabilite\TiersController;
+use App\Http\Controllers\Comptabilite\TresorerieController;
 use App\Http\Controllers\Comptabilite\TvaController;
 use App\Http\Middleware\EnsureOrganisationSelected;
+use App\Http\Middleware\LimiterEspaceClient;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -34,7 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('organisations/{organisation}/switch', [OrganisationController::class, 'switch'])->name('organisations.switch');
     Route::get('dossiers', DossierController::class)->name('dossiers.index');
 
-    Route::middleware(EnsureOrganisationSelected::class)->group(function () {
+    Route::middleware([EnsureOrganisationSelected::class, LimiterEspaceClient::class])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
 
         Route::get('exercices', [ExerciceController::class, 'index'])->name('exercices.index');
@@ -62,6 +70,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('journaux/{journal}', [JournalController::class, 'update'])->name('journaux.update');
         Route::delete('journaux/{journal}', [JournalController::class, 'destroy'])->name('journaux.destroy');
 
+        Route::get('depot', [DepotController::class, 'index'])->name('depot.index');
+        Route::post('depot', [DepotController::class, 'store'])->name('depot.store');
+        Route::get('depot/{piece}/fichier', [DepotController::class, 'fichier'])->name('depot.fichier');
+        Route::get('acces-clients', [AccesClientController::class, 'index'])->name('acces-clients.index');
+        Route::post('acces-clients', [AccesClientController::class, 'store'])->name('acces-clients.store');
+        Route::delete('acces-clients/{user}', [AccesClientController::class, 'destroy'])->name('acces-clients.destroy');
+
+        Route::get('pieces', [PieceDeposeeController::class, 'index'])->name('pieces.index');
+        Route::post('pieces/{piece}/ecarter', [PieceDeposeeController::class, 'ecarter'])->name('pieces.ecarter');
         Route::get('pieces/create', [PieceController::class, 'create'])->name('pieces.create');
         Route::post('pieces', [PieceController::class, 'store'])->name('pieces.store');
         Route::get('pieces/{piece}/fichier', [PieceController::class, 'fichier'])->name('pieces.fichier');
@@ -114,6 +131,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('lettrage', [LettrageController::class, 'store'])->name('lettrage.store');
         Route::delete('lettrage/{compte}/{code}', [LettrageController::class, 'destroy'])->name('lettrage.destroy')->where('code', '[A-Z]{2,4}');
 
+        Route::get('balance-agee', [BalanceAgeeController::class, 'index'])->name('balance-agee.index');
+        Route::get('relances/{tiers}', [BalanceAgeeController::class, 'relance'])->name('relances.show');
+
         Route::get('releves/mobile-money', [MobileMoneyController::class, 'index'])->name('releves.mobile-money');
         Route::post('releves/mobile-money', [MobileMoneyController::class, 'store'])->name('releves.mobile-money.store');
         Route::post('releves/mobile-money/comptabiliser', [MobileMoneyController::class, 'comptabiliser'])->name('releves.mobile-money.comptabiliser');
@@ -132,6 +152,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('rapprochement/releves/{releve}', [RapprochementController::class, 'supprimerReleve'])->name('rapprochement.releves.destroy');
         Route::delete('rapprochement/{rapprochement}', [RapprochementController::class, 'defaire'])->name('rapprochement.destroy');
 
+        Route::get('budget', [BudgetController::class, 'index'])->name('budget.index');
+        Route::post('budget', [BudgetController::class, 'store'])->name('budget.store');
+        Route::delete('budget/{exercice}/{compte}', [BudgetController::class, 'destroy'])->name('budget.destroy');
+        Route::post('budget/{exercice}/reprendre', [BudgetController::class, 'reprendre'])->name('budget.reprendre');
+
+        Route::get('tresorerie', [TresorerieController::class, 'index'])->name('tresorerie.index');
+
+        Route::get('immobilisations', [ImmobilisationController::class, 'index'])->name('immobilisations.index');
+        Route::get('immobilisations/create', [ImmobilisationController::class, 'create'])->name('immobilisations.create');
+        Route::post('immobilisations', [ImmobilisationController::class, 'store'])->name('immobilisations.store');
+        Route::get('immobilisations/{immobilisation}', [ImmobilisationController::class, 'show'])->name('immobilisations.show');
+        Route::get('immobilisations/{immobilisation}/edit', [ImmobilisationController::class, 'edit'])->name('immobilisations.edit');
+        Route::put('immobilisations/{immobilisation}', [ImmobilisationController::class, 'update'])->name('immobilisations.update');
+        Route::delete('immobilisations/{immobilisation}', [ImmobilisationController::class, 'destroy'])->name('immobilisations.destroy');
+        Route::post('immobilisations/{immobilisation}/sortie', [ImmobilisationController::class, 'sortir'])->name('immobilisations.sortir');
+        Route::post('exercices/{exercice}/dotations', [ImmobilisationController::class, 'dotations'])->name('immobilisations.dotations');
+
         Route::get('piste-audit', [AuditController::class, 'index'])->name('audit.index');
         Route::get('piste-audit/export', [AuditController::class, 'exporter'])->name('audit.export');
 
@@ -140,3 +177,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+require __DIR__.'/ventes.php';

@@ -12,6 +12,9 @@ enum RoleOrganisation: string
     case Auditeur = 'auditeur';
     case Lecteur = 'lecteur';
 
+    /** Client d'un cabinet : dépose ses pièces, ne voit pas la comptabilité. */
+    case Client = 'client';
+
     /**
      * Ce que le rôle permet, en une phrase.
      */
@@ -23,6 +26,7 @@ enum RoleOrganisation: string
             self::AideComptable => 'Saisit au brouillard, lettre et rapproche, sans valider.',
             self::Auditeur => 'Consulte la comptabilité et la piste d\'audit, sans rien modifier.',
             self::Lecteur => 'Consulte la comptabilité.',
+            self::Client => 'Dépose ses pièces justificatives, sans voir la comptabilité.',
         };
     }
 
@@ -34,6 +38,7 @@ enum RoleOrganisation: string
             self::AideComptable => 'Aide-comptable',
             self::Auditeur => 'Auditeur',
             self::Lecteur => 'Lecteur',
+            self::Client => 'Client (dépôt de pièces)',
         };
     }
 }
