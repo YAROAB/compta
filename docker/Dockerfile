@@ -9,6 +9,9 @@ RUN apt-get update \
     && docker-php-ext-install pdo_pgsql intl zip pcntl \
     && rm -rf /var/lib/apt/lists/*
 
+# Sans php.ini, PHP reste à 128 Mo : trop peu pour les exports PDF (dompdf).
+RUN echo 'memory_limit = 512M' > /usr/local/etc/php/conf.d/memoire.ini
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
