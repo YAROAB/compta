@@ -6,6 +6,7 @@ import Heading from '@/components/Heading.vue';
 import { formatDate, formatMontant } from '@/lib/format';
 import { balance, grandLivre } from '@/routes';
 import { exportMethod } from '@/routes/balance';
+import { balance as exporterBalance } from '@/routes/exports';
 import type { ExerciceOption, FiltresPeriode } from '@/types';
 
 defineOptions({
@@ -69,6 +70,10 @@ const lienCompte = (id?: number) =>
             :exercices="exercices"
             :filtres="filtres"
             :export="exportMethod({ query }).url"
+            :exports="{
+                excel: exporterBalance('xlsx', { query }).url,
+                pdf: exporterBalance('pdf', { query }).url,
+            }"
         />
 
         <p

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Download, Printer } from '@lucide/vue';
 import { computed } from 'vue';
+import BoutonsExport from '@/components/BoutonsExport.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +17,8 @@ const props = defineProps<{
     exercices: ExerciceOption[];
     filtres: FiltresPeriode;
     export?: string;
+    /** Liens Excel et PDF de l'état. */
+    exports?: { excel: string; pdf: string };
     extra?: Record<string, string | number | null>;
 }>();
 
@@ -102,6 +105,11 @@ function imprimer() {
                 />
                 Inclure le brouillard
             </label>
+            <BoutonsExport
+                v-if="props.exports"
+                :excel="props.exports.excel"
+                :pdf="props.exports.pdf"
+            />
             <Button v-if="props.export" as-child variant="outline" size="sm">
                 <a :href="props.export"><Download />CSV</a>
             </Button>
