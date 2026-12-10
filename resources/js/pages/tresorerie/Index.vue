@@ -114,6 +114,7 @@ const fluxAffiches = computed(() =>
 
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <Heading
+            aide="tresorerie"
             title="Prévision de trésorerie"
             :description="
                 prevision

@@ -125,6 +125,7 @@ const variation = (n: number, n1: number) =>
 
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <Heading
+            aide="notes"
             :title="`Notes annexes · ${norme}`"
             :description="
                 filtres

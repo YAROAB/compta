@@ -95,6 +95,7 @@ function urlExport(): string {
     <div class="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="audit"
                 title="Piste d'audit"
                 description="Qui a saisi, validé, modifié, contre-passé ou importé quoi, et quand. Rien ne s'y modifie ni ne s'y supprime."
             />

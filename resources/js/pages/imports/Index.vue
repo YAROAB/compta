@@ -43,6 +43,7 @@ const choisi = computed(() => props.types.find((t) => t.value === type.value));
 
     <div class="mx-auto grid w-full max-w-2xl gap-6 p-4">
         <Heading
+            aide="imports"
             title="Import depuis Excel"
             description="Reprenez vos données depuis Excel, un fichier CSV ou le FEC exporté par Sage ou Ciel. Rien n'est enregistré avant l'aperçu."
         />

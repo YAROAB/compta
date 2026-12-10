@@ -40,6 +40,7 @@ const nomFichier = ref('');
 
     <div class="mx-auto grid w-full max-w-2xl gap-6 p-4">
         <Heading
+            aide="saisie-piece"
             title="Saisie depuis une pièce"
             description="Déposez une facture : l'application la lit et vous propose l'écriture, à vérifier avant de l'enregistrer."
         />

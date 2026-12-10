@@ -68,6 +68,7 @@ async function copier(cle: string, valeur: number) {
 
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <Heading
+            aide="declarations"
             title="Déclarations du mois"
             description="Montants calculés sur les écritures validées, à recopier sur la plateforme de la DGI. Rien n'est déposé ni comptabilisé ici."
         />

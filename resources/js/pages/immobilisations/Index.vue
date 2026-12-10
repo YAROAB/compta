@@ -88,6 +88,7 @@ function generer() {
     <div class="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="immobilisations"
                 title="Immobilisations"
                 description="Registre des biens, plans d'amortissement et dotations."
             />

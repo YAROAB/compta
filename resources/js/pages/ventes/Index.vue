@@ -66,6 +66,7 @@ const couleurs: Record<Ligne['statut'], string> = {
     <div class="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="ventes"
                 title="Factures et devis"
                 description="Devis, factures de vente en PDF et écriture comptable générée à l'émission."
             />

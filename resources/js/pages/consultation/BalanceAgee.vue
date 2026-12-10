@@ -75,6 +75,7 @@ const couleurs = [
     <div class="mx-auto grid w-full max-w-5xl gap-4 p-4">
         <div class="flex items-start justify-between gap-2">
             <Heading
+                aide="balance-agee"
                 title="Balance âgée"
                 :description="`${clients ? 'Créances clients' : 'Dettes fournisseurs'} non lettrées au ${formatDate(filtres.arrete)}, par ancienneté depuis la date de la pièce.`"
             />

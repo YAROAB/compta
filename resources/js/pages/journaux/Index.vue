@@ -92,6 +92,7 @@ function supprimer(journal: Journal) {
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="journaux"
                 title="Journaux"
                 description="Chaque écriture est passée dans un journal et numérotée dans sa suite."
             />

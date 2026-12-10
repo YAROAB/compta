@@ -194,6 +194,7 @@ function supprimerReleve(id: number) {
 
     <div class="mx-auto grid w-full max-w-5xl grid-cols-1 gap-4 p-4 pb-32">
         <Heading
+            aide="rapprochement"
             title="Rapprochement bancaire"
             description="Importez le relevé de la banque et pointez ses opérations avec la comptabilité du compte."
         />

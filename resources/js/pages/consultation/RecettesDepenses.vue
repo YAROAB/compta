@@ -84,6 +84,7 @@ const sections = computed(() =>
 
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <Heading
+            aide="recettes-depenses"
             title="Recettes et dépenses"
             :description="
                 filtres

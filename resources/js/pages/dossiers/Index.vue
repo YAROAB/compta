@@ -140,6 +140,7 @@ function ouvrir(id: number) {
 
     <div class="mx-auto grid w-full max-w-5xl gap-6 p-4">
         <Heading
+            aide="dossiers"
             title="Dossiers"
             description="Vue d'ensemble de vos organisations : retards, brouillards, échéances et rapprochements."
         />

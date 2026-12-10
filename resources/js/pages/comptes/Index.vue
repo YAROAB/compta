@@ -87,6 +87,7 @@ const norme = computed(() =>
     <div class="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="plan-comptable"
                 title="Plan comptable"
                 :description="`${norme}. Créez vos sous-comptes pour détailler banques, caisses ou charges.`"
             />
