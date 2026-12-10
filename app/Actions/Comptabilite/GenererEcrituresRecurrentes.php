@@ -2,6 +2,7 @@
 
 namespace App\Actions\Comptabilite;
 
+use App\Enums\ActionAudit;
 use App\Models\Ecriture;
 use App\Models\LigneModeleEcriture;
 use App\Models\ModeleEcriture;
@@ -28,6 +29,7 @@ class GenererEcrituresRecurrentes
     public function __construct(
         private TrouverPeriodeOuverte $periodes,
         private EnregistrerEcriture $enregistrer,
+        private Tracer $tracer,
     ) {}
 
     /**
@@ -72,7 +74,7 @@ class GenererEcrituresRecurrentes
                     $cle = $modele->cleEcheance($echeance);
 
                     if (! $organisation->ecritures()->where('nature', ModeleEcriture::NATURE)->where('cle_nature', $cle)->exists()) {
-                        $generees[] = $this->enregistrer->handle($organisation, $redacteur, [
+                        $ecriture = $this->enregistrer->handle($organisation, $redacteur, [
                             'journal_id' => $modele->journal_id,
                             'date' => $echeance,
                             'reference' => $modele->reference,
@@ -80,6 +82,18 @@ class GenererEcrituresRecurrentes
                             'nature' => ModeleEcriture::NATURE,
                             'cle_nature' => $cle,
                         ], $this->lignes($modele));
+
+                        // Auteur null : tâche planifiée, affichée « Système » dans la piste.
+                        $this->tracer->handle($organisation, $auteur, ActionAudit::EcritureCreee,
+                            "Écriture récurrente générée au brouillard (modèle {$modele->nom}) : {$ecriture->libelle}",
+                            $ecriture, [
+                                'modele' => $modele->nom,
+                                'echeance' => $echeance->toDateString(),
+                                'origine' => $auteur ? 'génération manuelle' : 'tâche planifiée',
+                                'montant' => (string) $ecriture->montant,
+                            ]);
+
+                        $generees[] = $ecriture;
                     }
 
                     $modele->update(['prochaine_echeance' => $modele->echeanceApres($echeance)]);
