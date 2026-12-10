@@ -14,8 +14,8 @@ import {
     Link2,
     Scale,
     Receipt,
-    FileSpreadsheet,
     FileText,
+    FileSpreadsheet,
     FolderKanban,
     Upload,
     Wallet,
@@ -61,6 +61,7 @@ import { mobileMoney } from '@/routes/releves';
 import { index as rapprochement } from '@/routes/rapprochement';
 import { index as tresorerie } from '@/routes/tresorerie';
 import { index as tva } from '@/routes/tva';
+import { index as declarations } from '@/routes/declarations';
 import { index as ventes } from '@/routes/ventes';
 import { index as organisations } from '@/routes/organisations';
 import { index as tiers } from '@/routes/tiers';
@@ -84,6 +85,7 @@ const navComptable: NavItem[] = [
     { title: 'Prévision de trésorerie', href: tresorerie(), icon: TrendingUp },
     { title: 'Budget', href: budget(), icon: PiggyBank },
     { title: 'TVA', href: tva(), icon: Receipt },
+    { title: 'Déclarations du mois', href: declarations(), icon: FileText },
     { title: 'Immobilisations', href: immobilisations(), icon: Warehouse },
     { title: 'États financiers', href: etats(), icon: FileSpreadsheet },
     { title: 'Projets', href: projets(), icon: FolderKanban },
