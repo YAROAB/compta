@@ -4,12 +4,15 @@ import OrganisationController from '@/actions/App/Http/Controllers/Comptabilite/
 import Heading from '@/components/Heading.vue';
 import OrganisationFields from '@/components/OrganisationFields.vue';
 import { Button } from '@/components/ui/button';
-import { create } from '@/routes/organisations';
+import { create, index } from '@/routes/organisations';
 import type { Option } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Nouvelle organisation', href: create() }],
+        breadcrumbs: [
+            { title: 'Organisations', href: index() },
+            { title: 'Nouvelle organisation', href: create() },
+        ],
     },
 });
 

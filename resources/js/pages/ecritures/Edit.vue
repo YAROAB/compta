@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, setLayoutProps } from '@inertiajs/vue3';
 import EcritureController from '@/actions/App/Http/Controllers/Comptabilite/EcritureController';
 import EcritureForm from '@/components/EcritureForm.vue';
 import Heading from '@/components/Heading.vue';
-import { index } from '@/routes/ecritures';
+import { index, show } from '@/routes/ecritures';
 import type {
     CompteCompact,
     EcritureSaisie,
@@ -15,11 +15,14 @@ import type {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Écritures', href: index() }],
+        breadcrumbs: [
+            { title: 'Écritures', href: index() },
+            { title: 'Modification', href: '#' },
+        ],
     },
 });
 
-defineProps<{
+const props = defineProps<{
     ecriture: { id: number };
     valeurs: EcritureSaisie;
     journaux: JournalSaisie[];
@@ -28,6 +31,15 @@ defineProps<{
     taxes: TaxeSaisie[];
     projets: ProjetSaisie[];
 }>();
+
+// Le fil d'Ariane repasse par la fiche que l'on modifie.
+setLayoutProps({
+    breadcrumbs: [
+        { title: 'Écritures', href: index() },
+        { title: 'Écriture', href: show(props.ecriture.id) },
+        { title: 'Modification', href: '#' },
+    ],
+});
 </script>
 
 <template>
@@ -47,6 +59,7 @@ defineProps<{
             :tiers="tiers"
             :taxes="taxes"
             :projets="projets"
+            :retour="show(ecriture.id)"
         />
     </div>
 </template>

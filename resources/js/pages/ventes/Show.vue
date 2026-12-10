@@ -21,7 +21,10 @@ import { edit, index, pdf, show } from '@/routes/ventes';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Factures et devis', href: index() }],
+        breadcrumbs: [
+            { title: 'Factures et devis', href: index() },
+            { title: 'Document', href: '#' },
+        ],
     },
 });
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, setLayoutProps } from '@inertiajs/vue3';
 import { CircleAlert, CircleCheck, CircleX, LockKeyhole } from '@lucide/vue';
 import ExerciceController from '@/actions/App/Http/Controllers/Comptabilite/ExerciceController';
 import Heading from '@/components/Heading.vue';
@@ -11,7 +11,10 @@ import type { Exercice } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Exercices', href: index() }],
+        breadcrumbs: [
+            { title: 'Exercices', href: index() },
+            { title: 'Clôture', href: '#' },
+        ],
     },
 });
 
@@ -28,6 +31,15 @@ const props = defineProps<{
     }[];
     peutCloturer: boolean;
 }>();
+
+// Le fil d'Ariane repasse par la fiche que l'on modifie.
+setLayoutProps({
+    breadcrumbs: [
+        { title: 'Exercices', href: index() },
+        { title: 'Exercice', href: show(props.exercice.id) },
+        { title: 'Clôture', href: '#' },
+    ],
+});
 
 const form = useForm({ confirmation: false });
 

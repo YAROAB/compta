@@ -1,22 +1,34 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
 import ProjetController from '@/actions/App/Http/Controllers/Comptabilite/ProjetController';
 import Heading from '@/components/Heading.vue';
 import ProjetFields from '@/components/ProjetFields.vue';
 import { Button } from '@/components/ui/button';
-import { index } from '@/routes/projets';
+import { index, show } from '@/routes/projets';
 import type { Projet } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Projets', href: index() }],
+        breadcrumbs: [
+            { title: 'Projets', href: index() },
+            { title: 'Modification', href: '#' },
+        ],
     },
 });
 
-defineProps<{
+const props = defineProps<{
     projet: Projet;
     comptesTresorerie: { value: string; label: string }[];
 }>();
+
+// Le fil d'Ariane repasse par la fiche que l'on modifie.
+setLayoutProps({
+    breadcrumbs: [
+        { title: 'Projets', href: index() },
+        { title: 'Projet', href: show(props.projet.id) },
+        { title: 'Modification', href: '#' },
+    ],
+});
 </script>
 
 <template>

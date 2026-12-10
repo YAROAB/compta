@@ -10,7 +10,10 @@ import type { Option } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Tiers', href: index() }],
+        breadcrumbs: [
+            { title: 'Tiers', href: index() },
+            { title: 'Modification', href: '#' },
+        ],
     },
 });
 

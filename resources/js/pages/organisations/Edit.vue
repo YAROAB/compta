@@ -9,7 +9,10 @@ import type { Option, Organisation } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Organisations', href: index() }],
+        breadcrumbs: [
+            { title: 'Organisations', href: index() },
+            { title: 'Modification', href: '#' },
+        ],
     },
 });
 

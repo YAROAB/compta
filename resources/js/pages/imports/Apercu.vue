@@ -9,7 +9,10 @@ import { index } from '@/routes/imports';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Import Excel', href: index() }],
+        breadcrumbs: [
+            { title: 'Import Excel', href: index() },
+            { title: 'Aperçu', href: '#' },
+        ],
     },
 });
 
