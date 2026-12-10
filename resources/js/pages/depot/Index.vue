@@ -59,6 +59,7 @@ function erreurFichiers(errors: Record<string, string>): string | undefined {
 
     <div class="mx-auto grid w-full max-w-2xl gap-6 p-4">
         <Heading
+            aide="depot"
             title="Envoyer mes pièces"
             description="Photographiez vos factures, reçus et relevés : votre comptable les reçoit et les enregistre."
         />

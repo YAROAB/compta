@@ -140,6 +140,7 @@ const signe = (v: number) =>
 
     <div class="mx-auto grid w-full max-w-4xl gap-6 p-4 pb-32">
         <Heading
+            aide="mobile-money"
             title="Relevés mobile money"
             description="Importez le relevé exporté par l'opérateur, puis choisissez la contrepartie de chaque opération : les écritures sont créées au brouillard, à vérifier puis valider."
         />

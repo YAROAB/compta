@@ -95,6 +95,7 @@ const moisChoisi = computed(() =>
 
     <div class="mx-auto grid w-full max-w-4xl gap-6 p-4">
         <Heading
+            aide="tableau-de-bord"
             :title="organisation?.nom ?? 'Tableau de bord'"
             :description="organisation?.referentiel_label"
         />

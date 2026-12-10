@@ -31,6 +31,7 @@ defineProps<{
     <div class="mx-auto grid w-full max-w-3xl gap-8 p-4">
         <section>
             <Heading
+                aide="exercices"
                 title="Exercices comptables"
                 description="Un exercice dure 12 mois ; le premier peut aller jusqu'à 18 mois."
             />

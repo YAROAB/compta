@@ -103,6 +103,7 @@ const lieu = computed(() => props.emetteur.ville ?? props.emetteur.pays);
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <div class="grid gap-2 print:hidden">
             <Heading
+                aide="relance"
                 :title="`Relancer ${tiers.nom}`"
                 :description="`Solde dû au ${formatDate(arrete)} : ${formatMontant(total)}`"
             />

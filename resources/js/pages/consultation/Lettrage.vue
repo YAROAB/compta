@@ -122,6 +122,7 @@ const sens = (v: number) =>
 
     <div class="mx-auto grid w-full max-w-4xl gap-4 p-4 pb-32">
         <Heading
+            aide="lettrage"
             title="Lettrage"
             description="Rapprochez factures et règlements d'un compte de tiers : les lignes sélectionnées doivent se solder."
         />

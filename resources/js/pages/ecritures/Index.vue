@@ -83,6 +83,7 @@ function filtrer(champ: keyof Filtres, valeur: string | null) {
     <div class="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="ecritures"
                 title="Écritures"
                 description="Saisie, brouillard et validation des pièces comptables."
             />

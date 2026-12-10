@@ -56,6 +56,7 @@ const lienCompte = (id?: number) =>
 
     <div class="mx-auto grid w-full max-w-6xl gap-4 p-4">
         <Heading
+            aide="balance"
             title="Balance générale"
             :description="
                 filtres

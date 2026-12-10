@@ -30,6 +30,7 @@ defineProps<{
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="projets"
                 title="Projets de développement"
                 description="Budget par bailleur et suivi de son exécution."
             />

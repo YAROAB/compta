@@ -106,6 +106,7 @@ function etat(m: Modele): string {
 
     <div class="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4 p-4">
         <Heading
+            aide="modeles"
             title="Modèles et abonnements"
             description="Écritures types (loyer, salaires, électricité) à réutiliser ou à générer chaque période au brouillard."
         />

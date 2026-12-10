@@ -26,6 +26,7 @@ defineProps<{
 
     <div class="mx-auto grid w-full max-w-2xl gap-6 p-4">
         <Heading
+            aide="acces-clients"
             title="Accès clients"
             description="Vos clients déposent leurs pièces depuis leur téléphone. Ils ne voient que leurs dépôts, jamais la comptabilité."
         />

@@ -127,6 +127,7 @@ const m = (v: number | null) =>
 
     <div class="mx-auto grid w-full max-w-5xl gap-4 p-4">
         <Heading
+            aide="etats"
             :title="`${titre} · ${norme}`"
             :description="
                 filtres

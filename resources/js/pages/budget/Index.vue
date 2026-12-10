@@ -208,6 +208,7 @@ function reprendre() {
 
     <div class="mx-auto grid w-full max-w-4xl gap-4 p-4">
         <Heading
+            aide="budget"
             title="Budget"
             description="Budget par compte et par mois, comparé au réalisé."
         />

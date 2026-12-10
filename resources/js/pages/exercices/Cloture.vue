@@ -43,6 +43,7 @@ function cloturer() {
 
     <div class="mx-auto grid w-full max-w-2xl gap-4 p-4">
         <Heading
+            aide="cloture"
             :title="`Clôture de l'exercice ${exercice.libelle}`"
             :description="`Du ${formatDate(exercice.date_debut)} au ${formatDate(exercice.date_fin)} · ${exercice.statut_label}`"
         />

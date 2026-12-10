@@ -76,6 +76,7 @@ const s = (v: number) =>
 
     <div class="mx-auto grid w-full max-w-6xl gap-4 p-4">
         <Heading
+            aide="grand-livre"
             :title="compte ? `Grand livre · ${compte.numero}` : 'Grand livre'"
             :description="
                 filtres

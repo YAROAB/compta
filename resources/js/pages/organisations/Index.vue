@@ -39,6 +39,7 @@ function choisir(id: number) {
     <div class="mx-auto w-full max-w-3xl p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="organisations"
                 title="Organisations"
                 description="Choisissez l'organisation sur laquelle travailler."
             />

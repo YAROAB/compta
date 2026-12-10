@@ -39,6 +39,7 @@ defineProps<{
     <div class="mx-auto grid w-full max-w-3xl gap-4 p-4">
         <div class="flex items-start justify-between gap-4">
             <Heading
+                aide="pieces"
                 title="Pièces à traiter"
                 description="Pièces reçues, notamment depuis l'espace client, pas encore comptabilisées."
             />
