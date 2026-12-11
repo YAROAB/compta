@@ -15,5 +15,7 @@ export type NavItem = {
 
 export type NavGroup = {
     title: string;
+    /** Replié à la première visite. */
+    replie?: boolean;
     items: NavItem[];
 };
