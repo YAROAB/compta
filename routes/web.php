@@ -16,6 +16,7 @@ use App\Http\Controllers\Comptabilite\ExerciceController;
 use App\Http\Controllers\Comptabilite\ImmobilisationController;
 use App\Http\Controllers\Comptabilite\ImportController;
 use App\Http\Controllers\Comptabilite\JournalController;
+use App\Http\Controllers\Comptabilite\JournauxSaisieController;
 use App\Http\Controllers\Comptabilite\LettrageController;
 use App\Http\Controllers\Comptabilite\MobileMoneyController;
 use App\Http\Controllers\Comptabilite\ModeleEcritureController;
@@ -83,6 +84,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('pieces', [PieceController::class, 'store'])->name('pieces.store');
         Route::get('pieces/{piece}/fichier', [PieceController::class, 'fichier'])->name('pieces.fichier');
 
+        Route::get('journaux-saisie', JournauxSaisieController::class)->name('journaux-saisie.index');
         Route::get('ecritures', [EcritureController::class, 'index'])->name('ecritures.index');
         Route::get('ecritures/create', [EcritureController::class, 'create'])->name('ecritures.create');
         Route::post('ecritures', [EcritureController::class, 'store'])->name('ecritures.store');

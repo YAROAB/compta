@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ChevronRight, Plus, Repeat, ScanText, Search } from '@lucide/vue';
+import { ChevronRight, Plus, Repeat, ScanText, Search, X } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import BoutonsExport from '@/components/BoutonsExport.vue';
 import Heading from '@/components/Heading.vue';
@@ -10,7 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFiltres } from '@/composables/useFiltres';
-import { formatDate, formatMontant } from '@/lib/format';
+import {
+    aujourdhui,
+    formatDate,
+    formatMois,
+    formatMontant,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { create, index, show } from '@/routes/ecritures';
 import { journal as exporterJournal } from '@/routes/exports';
@@ -54,6 +59,8 @@ type Filtres = {
     exercice: number | null;
     journal: number | null;
     statut: string | null;
+    /** Mois ouvert depuis les journaux de saisie : aaaa-mm. */
+    mois: string | null;
     q: string;
 };
 
@@ -71,6 +78,17 @@ const recherche = ref(props.filtres.q);
 const { appliquer, appliquerPlusTard } = useFiltres(index().url);
 
 watch(recherche, (q) => appliquerPlusTard({ ...props.filtres, q }));
+
+/** La saisie reprend le journal et le mois affichés. */
+function requeteSaisie() {
+    const jour = aujourdhui();
+    const mois = props.filtres.mois;
+
+    return {
+        ...(props.filtres.journal ? { journal: props.filtres.journal } : {}),
+        ...(mois ? { date: jour.startsWith(mois) ? jour : `${mois}-01` } : {}),
+    };
+}
 
 function filtrer(champ: keyof Filtres, valeur: string | null) {
     appliquer({ ...props.filtres, q: recherche.value, [champ]: valeur });
@@ -100,15 +118,7 @@ function filtrer(champ: keyof Filtres, valeur: string | null) {
                     </Link>
                 </Button>
                 <Button as-child size="sm">
-                    <Link
-                        :href="
-                            create({
-                                query: filtres.journal
-                                    ? { journal: filtres.journal }
-                                    : {},
-                            })
-                        "
-                    >
+                    <Link :href="create({ query: requeteSaisie() })">
                         <Plus />Saisir
                     </Link>
                 </Button>
@@ -150,6 +160,17 @@ function filtrer(champ: keyof Filtres, valeur: string | null) {
                     class="pl-9"
                 />
             </div>
+        </div>
+
+        <div v-if="filtres.mois">
+            <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm capitalize hover:bg-accent"
+                :aria-label="`Retirer le filtre ${formatMois(`${filtres.mois}-01`)}`"
+                @click="filtrer('mois', null)"
+            >
+                {{ formatMois(`${filtres.mois}-01`) }}<X class="size-3.5" />
+            </button>
         </div>
 
         <div
