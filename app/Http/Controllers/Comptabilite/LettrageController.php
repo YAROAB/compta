@@ -24,38 +24,53 @@ class LettrageController extends Controller
 
     public const LIGNES_MAX = 500;
 
+    /**
+     * Interrogation et lettrage : les mouvements validés d'un compte, avec
+     * leur lettrage, et le lettrage lui-même si le compte est lettrable.
+     */
     public function index(Request $request): Response
     {
         $organisation = $this->organisation($request);
 
-        $comptes = $organisation->comptes()->imputables()->where('lettrable', true)
+        $comptes = $organisation->comptes()->imputables()
             ->whereHas('lignes', fn ($q) => $q->whereHas('ecriture', fn ($q) => $q->where('statut', StatutPiece::Validee)))
             ->orderBy('numero')
-            ->get(['id', 'numero', 'libelle']);
+            ->get(['id', 'numero', 'libelle', 'lettrable']);
 
-        $compte = $comptes->firstWhere('id', (int) $request->query('compte')) ?? $comptes->first();
+        // Sans choix, on ouvre le premier compte à lettrer.
+        $compte = $comptes->firstWhere('id', (int) $request->query('compte'))
+            ?? $comptes->firstWhere('lettrable', true)
+            ?? $comptes->first();
         $tiers = $compte ? $organisation->tiers()->where('compte_id', $compte->id)->orderBy('nom')->get(['id', 'code', 'nom']) : collect();
         $tiersId = (int) $request->query('tiers') ?: null;
-        $toutes = $request->boolean('toutes');
+        $etat = in_array($request->query('etat'), ['toutes', 'lettrees'], true)
+            ? $request->query('etat')
+            : ($request->boolean('toutes') ? 'toutes' : 'non');
 
-        $lignes = $compte === null ? collect() : LigneEcriture::query()
-            ->with(['ecriture:id,date,numero,libelle,reference,journal_id', 'ecriture.journal:id,code', 'tiers:id,code'])
+        $requete = fn () => LigneEcriture::query()
             ->where('compte_id', $compte->id)
             ->whereHas('ecriture', fn ($q) => $q->where('organisation_id', $organisation->id)->where('statut', StatutPiece::Validee))
             ->when($tiersId, fn ($q) => $q->where('tiers_id', $tiersId))
-            ->when(! $toutes, fn ($q) => $q->whereNull('lettrage'))
+            ->when($etat === 'non', fn ($q) => $q->whereNull('lettrage'))
+            ->when($etat === 'lettrees', fn ($q) => $q->whereNotNull('lettrage'));
+
+        $lignes = $compte === null ? collect() : $requete()
+            ->with(['ecriture:id,date,numero,libelle,reference,journal_id', 'ecriture.journal:id,code', 'tiers:id,code'])
             ->join('ecritures', 'ecritures.id', '=', 'lignes_ecriture.ecriture_id')
             ->orderBy('ecritures.date')
             ->orderBy('lignes_ecriture.id')
             ->select('lignes_ecriture.*')
-            ->limit(self::LIGNES_MAX)
+            ->limit(self::LIGNES_MAX + 1)
             ->get();
+        $tronque = $lignes->count() > self::LIGNES_MAX;
+        $totaux = $compte === null ? null : $requete()->selectRaw('coalesce(sum(debit), 0) as debit, coalesce(sum(credit), 0) as credit')->toBase()->first();
 
         return Inertia::render('consultation/Lettrage', [
-            'comptes' => $comptes->map(fn (Compte $c) => ['value' => (string) $c->id, 'label' => "{$c->numero} {$c->libelle}"]),
+            'comptes' => $comptes->map(fn (Compte $c) => [$c->id, $c->numero, $c->libelle]),
+            'compte' => $compte ? ['id' => $compte->id, 'numero' => $compte->numero, 'libelle' => $compte->libelle, 'lettrable' => $compte->lettrable] : null,
             'tiers' => $tiers->map(fn (Tiers $t) => ['value' => (string) $t->id, 'label' => "{$t->code} · {$t->nom}"]),
-            'filtres' => ['compte' => $compte?->id, 'tiers' => $tiersId, 'toutes' => $toutes],
-            'lignes' => $lignes->map(fn (LigneEcriture $l) => [
+            'filtres' => ['compte' => $compte?->id, 'tiers' => $tiersId, 'etat' => $etat],
+            'lignes' => $lignes->take(self::LIGNES_MAX)->values()->map(fn (LigneEcriture $l) => [
                 'id' => $l->id,
                 'ecriture_id' => $l->ecriture_id,
                 'date' => $l->ecriture->date->toDateString(),
@@ -64,10 +79,17 @@ class LettrageController extends Controller
                 'libelle' => $l->libelle ?? $l->ecriture->libelle,
                 'tiers' => $l->tiers?->code,
                 'tiers_id' => $l->tiers_id,
+                'debit' => Montant::enCentimes($l->debit) / 100,
+                'credit' => Montant::enCentimes($l->credit) / 100,
                 'montant' => (Montant::enCentimes($l->debit) - Montant::enCentimes($l->credit)) / 100,
                 'lettrage' => $l->lettrage,
             ]),
-            'peutLettrer' => $request->user()->can('saisir', $organisation),
+            'totaux' => [
+                'debit' => Montant::enCentimes((string) ($totaux->debit ?? '0')) / 100,
+                'credit' => Montant::enCentimes((string) ($totaux->credit ?? '0')) / 100,
+            ],
+            'tronque' => $tronque,
+            'peutLettrer' => $request->user()->can('saisir', $organisation) && (bool) $compte?->lettrable,
         ]);
     }
 

@@ -52,8 +52,8 @@ export const aides = {
     },
     lettrage: {
         principe:
-            "Lettrer, c'est relier une facture à son règlement en leur donnant la même lettre. Ce qui n'est pas lettré reste dû : c'est ainsi qu'on sait qui doit encore payer.",
-        source: 'Les lignes validées des comptes de tiers (clients, fournisseurs…). Les lignes choisies doivent se solder : débits égaux aux crédits.',
+            "Interroger un compte, c'est afficher tous ses mouvements et son solde. Lettrer, c'est relier une facture à son règlement en leur donnant la même lettre : ce qui n'est pas lettré reste dû, c'est ainsi qu'on sait qui doit encore payer.",
+        source: 'Les lignes validées du compte choisi, tous exercices confondus. Seuls les comptes déclarés lettrables dans le plan comptable (clients, fournisseurs…) se lettrent ; les lignes choisies doivent alors se solder : débits égaux aux crédits.',
     },
     'balance-agee': {
         principe:
