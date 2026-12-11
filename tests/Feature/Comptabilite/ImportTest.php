@@ -275,6 +275,51 @@ class ImportTest extends TestCase
         $this->assertTrue($ecritures->every(fn ($e) => $e->statut === StatutPiece::Brouillard));
     }
 
+    public function test_export_sage_avec_ses_en_tetes_et_ses_journaux(): void
+    {
+        $this->organisation->tiers()->create(['type' => 'fournisseur', 'code' => 'FSONITEL', 'nom' => 'Sonitel', 'compte_id' => $this->compte('4011')]);
+
+        $jeton = $this->deposer('ecritures', [
+            ['Code journal', 'Date', 'N° pièce', 'N° compte général', 'N° compte tiers', 'Libellé écriture', 'Montant débit', 'Montant crédit'],
+            ['ACH', '12/01/2026', 'FA12', '60110000', '', 'Achat marchandises', '100000', ''],
+            ['ACH', '12/01/2026', 'FA12', '44520000', '', 'Achat marchandises', '19000', ''],
+            ['ACH', '12/01/2026', 'FA12', '40110000', 'FSONITEL', 'Achat marchandises', '', '119000'],
+            ['BQ1', '20/01/2026', 'CH001', '40110000', 'FSONITEL', 'Règlement Sonitel', '119000', ''],
+            ['BQ1', '20/01/2026', 'CH001', '52110000', '', 'Règlement Sonitel', '', '119000'],
+        ]);
+
+        $this->apercu($jeton)->assertInertia(fn ($page) => $page
+            ->where('analyse.peutImporter', true)
+            ->where('analyse.nombreErreurs', 0)
+            ->where('analyse.nombreAvertissements', 2)
+            ->where('analyse.resume.1', ['libelle' => 'Journaux à créer', 'valeur' => 'ACH, BQ1']));
+
+        $this->importer($jeton)->assertRedirect(route('ecritures.index'));
+
+        $achats = $this->organisation->journaux()->where('code', 'ACH')->firstOrFail();
+        $banque = $this->organisation->journaux()->where('code', 'BQ1')->firstOrFail();
+        $this->assertSame(TypeJournal::Achats, $achats->type);
+        $this->assertSame(TypeJournal::Tresorerie, $banque->type);
+        $this->assertSame($this->compte('5211'), $banque->compte_id);
+        $this->assertSame(1, $achats->ecritures()->count());
+        $this->assertNotNull($achats->ecritures()->firstOrFail()->lignes()->where('compte_id', $this->compte('4011'))->firstOrFail()->tiers_id);
+    }
+
+    public function test_sans_droit_de_parametrage_les_journaux_ne_sont_pas_crees(): void
+    {
+        $this->organisation->users()->updateExistingPivot($this->user->id, ['role' => 'aide_comptable']);
+
+        $jeton = $this->deposer('ecritures', [
+            ['Journal', 'Date', 'Pièce', 'Compte', 'Libellé', 'Débit', 'Crédit'],
+            ['ACH', '12/01/2026', 'FA12', '6011', 'Achat', '1000', ''],
+            ['ACH', '12/01/2026', 'FA12', '5711', 'Achat', '', '1000'],
+        ]);
+
+        $this->importer($jeton)->assertSessionHasErrors('import');
+        $this->assertDatabaseMissing('journaux', ['organisation_id' => $this->organisation->id, 'code' => 'ACH']);
+        $this->assertSame(0, $this->organisation->ecritures()->count());
+    }
+
     public function test_ecritures_desequilibrees_periode_verrouillee_et_journal_inconnu(): void
     {
         $this->exercice->periodes()->whereMonth('date_debut', 2)->update(['statut' => StatutPeriode::Verrouillee]);

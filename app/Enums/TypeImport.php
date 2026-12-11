@@ -36,7 +36,7 @@ enum TypeImport: string
             self::PlanComptable => 'Ajoute les sous-comptes absents du plan. Les comptes existants ne sont pas modifiés.',
             self::Tiers => 'Crée les tiers absents. Sans colonne Type, le type se déduit du compte (40 fournisseur, 41 client, 42 salarié).',
             self::BalanceOuverture => 'Reprend les soldes des comptes de bilan (classes 1 à 5) en une écriture d\'à-nouveaux au brouillard.',
-            self::Ecritures => 'Lignes regroupées par journal et n° de pièce, créées au brouillard. Accepte le FEC exporté par Sage ou Ciel.',
+            self::Ecritures => 'Lignes regroupées par journal et n° de pièce, créées au brouillard. Accepte le FEC et les exports de Sage ou Ciel ; les journaux absents sont créés.',
         };
     }
 

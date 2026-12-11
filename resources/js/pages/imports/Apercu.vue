@@ -197,8 +197,11 @@ defineProps<{
             <Form
                 v-if="analyse.peutImporter"
                 v-bind="ImportController.importer.form(jeton)"
-                v-slot="{ processing }"
+                v-slot="{ processing, errors }"
             >
+                <p v-if="errors.import" class="mb-2 text-sm text-destructive">
+                    {{ errors.import }}
+                </p>
                 <Button type="submit" class="w-full" :disabled="processing">
                     <LoaderCircle v-if="processing" class="animate-spin" />
                     Importer

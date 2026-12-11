@@ -16,6 +16,8 @@ abstract class Importateur
     public const ALIAS_COMPTE = [
         'compte', 'ncompte', 'nocompte', 'numerocompte', 'numcompte', 'numeroducompte', 'comptenum',
         'comptegeneral', 'cptgeneral', 'cpte', 'cpt', 'numerodecompte',
+        // En-têtes des exports Sage 100.
+        'ncomptegeneral', 'numerocomptegeneral', 'nocomptegeneral',
     ];
 
     /**
