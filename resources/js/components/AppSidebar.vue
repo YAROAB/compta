@@ -71,12 +71,16 @@ import type { NavGroup, NavItem } from '@/types';
 const page = usePage();
 const role = computed(() => page.props.organisation?.role ?? null);
 
+// Le quotidien reste toujours visible, hors groupe.
 const accueil: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
+    { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+    { title: 'Factures et devis', href: ventes(), icon: FileText },
+    { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
 ];
 
-// Les groupes suivent le fil du travail comptable : on saisit, on suit les
-// tiers et la trésorerie, on déclare, on consulte, on pilote, on paramètre.
+// Les groupes suivent le fil du travail comptable : on suit les tiers et la
+// trésorerie, on déclare, on consulte, on pilote, on paramètre.
 const groupes = computed<NavGroup[]>(() => {
     if (role.value === 'client') {
         return [
@@ -125,14 +129,6 @@ const groupes = computed<NavGroup[]>(() => {
     });
 
     return [
-        {
-            title: 'Saisie',
-            items: [
-                { title: 'Écritures', href: ecritures(), icon: NotebookPen },
-                { title: 'Factures et devis', href: ventes(), icon: FileText },
-                { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
-            ],
-        },
         {
             title: 'Tiers',
             items: [
