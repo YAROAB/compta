@@ -25,6 +25,7 @@ import {
     regles,
     sensProbable,
 } from '@/lib/assistance';
+import { calculer, estCalcul } from '@/lib/calcul';
 import { formatMontant } from '@/lib/format';
 import { enCentimes, montantValide, versSaisie } from '@/lib/montant';
 import { cn } from '@/lib/utils';
@@ -401,6 +402,25 @@ function saisirMontant(
     }
 }
 
+/* ---------- Calcul dans les cases de montant ---------- */
+
+/** Résultat d'un calcul en cours de saisie (« 100000*1,19 »), en centimes. */
+function apercuCalcul(valeur: string) {
+    return estCalcul(valeur) ? calculer(valeur) : null;
+}
+
+/** Remplace le calcul par son résultat ; un calcul illisible reste tel quel. */
+function resoudre(ligne: LigneSaisie, sens: 'debit' | 'credit') {
+    const resultat = apercuCalcul(ligne[sens]);
+
+    if (resultat !== null) {
+        ligne[sens] = versSaisie(resultat);
+    }
+}
+
+const montantRefuse = (valeur: string) =>
+    estCalcul(valeur) ? calculer(valeur) === null : !montantValide(valeur);
+
 const erreurs = computed(
     () => form.errors as Record<string, string | undefined>,
 );
@@ -477,6 +497,15 @@ function clavier(evenement: KeyboardEvent) {
     if (evenement.ctrlKey || evenement.metaKey) {
         evenement.preventDefault();
 
+        // Un calcul encore affiché dans la case est d'abord résolu.
+        const actif = evenement.target as HTMLElement;
+        const enCours = form.lignes[Number(actif.dataset?.ligne)];
+        const cote = actif.dataset?.saisie;
+
+        if (enCours && (cote === 'debit' || cote === 'credit')) {
+            resoudre(enCours, cote);
+        }
+
         if (equilibree.value && !form.processing) {
             enregistrer(props.creation ? 'nouvelle' : '');
         }
@@ -497,6 +526,8 @@ function clavier(evenement: KeyboardEvent) {
     const ligne = form.lignes[index];
 
     if (ligne && (sens === 'debit' || sens === 'credit')) {
+        resoudre(ligne, sens);
+
         const propose = solde(ligne, sens);
 
         if (propose) {
@@ -732,7 +763,7 @@ function enregistrer(apres = '') {
                                 :class="
                                     cn(
                                         'text-right tabular-nums',
-                                        !montantValide(ligne.debit) &&
+                                        montantRefuse(ligne.debit) &&
                                             'border-destructive',
                                     )
                                 "
@@ -740,7 +771,19 @@ function enregistrer(apres = '') {
                                     (v) =>
                                         saisirMontant(ligne, 'debit', String(v))
                                 "
+                                @blur="resoudre(ligne, 'debit')"
                             />
+                            <p
+                                v-if="apercuCalcul(ligne.debit) !== null"
+                                class="text-right text-xs text-muted-foreground tabular-nums"
+                            >
+                                =
+                                {{
+                                    formatMontant(
+                                        apercuCalcul(ligne.debit)! / 100,
+                                    )
+                                }}
+                            </p>
                         </div>
                         <div class="grid gap-1">
                             <Label :for="`credit-${i}`" class="md:sr-only">
@@ -762,7 +805,7 @@ function enregistrer(apres = '') {
                                 :class="
                                     cn(
                                         'text-right tabular-nums',
-                                        !montantValide(ligne.credit) &&
+                                        montantRefuse(ligne.credit) &&
                                             'border-destructive',
                                     )
                                 "
@@ -774,7 +817,19 @@ function enregistrer(apres = '') {
                                             String(v),
                                         )
                                 "
+                                @blur="resoudre(ligne, 'credit')"
                             />
+                            <p
+                                v-if="apercuCalcul(ligne.credit) !== null"
+                                class="text-right text-xs text-muted-foreground tabular-nums"
+                            >
+                                =
+                                {{
+                                    formatMontant(
+                                        apercuCalcul(ligne.credit)! / 100,
+                                    )
+                                }}
+                            </p>
                         </div>
                         <InputError
                             class="col-span-2 md:col-span-1"
@@ -884,6 +939,11 @@ function enregistrer(apres = '') {
             <p class="hidden text-xs text-muted-foreground md:block">
                 <kbd class="rounded border bg-muted px-1 font-sans">Entrée</kbd>
                 passe au champ suivant et accepte le montant proposé en gris ·
+                un calcul se tape dans la case :
+                <kbd class="rounded border bg-muted px-1 font-sans"
+                    >100000*1,19</kbd
+                >
+                ·
                 <kbd class="rounded border bg-muted px-1 font-sans"
                     >Ctrl + Entrée</kbd
                 >
