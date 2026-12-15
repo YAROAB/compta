@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { ChevronRight } from '@lucide/vue';
-import { reactive, watch } from 'vue';
+import { onMounted, reactive, watch } from 'vue';
 import {
     Collapsible,
     CollapsibleContent,
@@ -43,8 +43,8 @@ function contientPageCourante(groupe: NavGroup): boolean {
     return groupe.items.some(estActif);
 }
 
-// Les groupes sont dépliés au départ ; un groupe replié par l'utilisateur
-// le reste d'une page à l'autre, sauf s'il contient la page où l'on arrive.
+// Un groupe replié ou déplié par l'utilisateur le reste, y compris à la
+// prochaine visite, sauf s'il contient la page où l'on arrive.
 watch(
     currentUrl,
     () => {
@@ -57,6 +57,28 @@ watch(
     { immediate: true },
 );
 
+// Lu après le montage : le rendu serveur ne connaît pas la préférence.
+onMounted(() => {
+    try {
+        Object.assign(
+            ouverts,
+            JSON.parse(localStorage.getItem(CLE) ?? '{}'),
+            Object.fromEntries(
+                props.groupes
+                    .filter(contientPageCourante)
+                    .map((g) => [g.title, true]),
+            ),
+        );
+    } catch {
+        // Préférence illisible : on garde l'état par défaut.
+    }
+});
+
+function basculer(groupe: NavGroup, valeur: boolean) {
+    ouverts[groupe.title] = valeur;
+    localStorage.setItem(CLE, JSON.stringify(ouverts));
+}
+
 // Barre réduite aux icônes : les titres de groupe sont masqués, on montre
 // donc toutes les icônes pour que chaque module reste accessible.
 function estOuvert(groupe: NavGroup): boolean {
@@ -64,13 +86,14 @@ function estOuvert(groupe: NavGroup): boolean {
         return true;
     }
 
-    return ouverts[groupe.title] ?? true;
+    return ouverts[groupe.title] ?? !groupe.replie;
 }
 </script>
 
 <script lang="ts">
 // État partagé hors du composant : il survit aux changements de page.
 const ouverts = reactive<Record<string, boolean>>({});
+const CLE = 'menu-groupes';
 </script>
 
 <template>
@@ -96,7 +119,7 @@ const ouverts = reactive<Record<string, boolean>>({});
         :key="groupe.title"
         :open="estOuvert(groupe)"
         class="group/collapsible"
-        @update:open="(valeur: boolean) => (ouverts[groupe.title] = valeur)"
+        @update:open="(valeur: boolean) => basculer(groupe, valeur)"
     >
         <SidebarGroup class="px-2 pt-0 pb-2">
             <SidebarGroupLabel as-child>

@@ -27,6 +27,7 @@ import {
     UserPlus,
     ShieldCheck,
     Smartphone,
+    Table2,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -55,6 +56,7 @@ import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
 import { index as imports } from '@/routes/imports';
 import { index as journaux } from '@/routes/journaux';
+import { index as journauxSaisie } from '@/routes/journaux-saisie';
 import { index as balanceAgee } from '@/routes/balance-agee';
 import { index as lettrage } from '@/routes/lettrage';
 import { index as immobilisations } from '@/routes/immobilisations';
@@ -71,16 +73,12 @@ import type { NavGroup, NavItem } from '@/types';
 const page = usePage();
 const role = computed(() => page.props.organisation?.role ?? null);
 
-// Le quotidien reste toujours visible, hors groupe.
 const accueil: NavItem[] = [
     { title: 'Tableau de bord', href: dashboard(), icon: LayoutGrid },
-    { title: 'Écritures', href: ecritures(), icon: NotebookPen },
-    { title: 'Factures et devis', href: ventes(), icon: FileText },
-    { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
 ];
 
-// Les groupes suivent le fil du travail comptable : on suit les tiers et la
-// trésorerie, on déclare, on consulte, on pilote, on paramètre.
+// Les trois familles que connaît un habitué de Sage : ce que l'on fait
+// (Traitement), ce que l'on édite (États), ce que l'on paramètre (Structure).
 const groupes = computed<NavGroup[]>(() => {
     if (role.value === 'client') {
         return [
@@ -98,16 +96,16 @@ const groupes = computed<NavGroup[]>(() => {
         ];
     }
 
-    const parametrage: NavItem[] = [
+    const structure: NavItem[] = [
         { title: 'Plan comptable', href: comptes(), icon: BookText },
-        { title: 'Journaux', href: journaux(), icon: Library },
-        { title: 'Exercices', href: exercices(), icon: CalendarRange },
-        { title: 'Import Excel', href: imports(), icon: Upload },
+        { title: 'Plan tiers', href: tiers(), icon: Users },
+        { title: 'Codes journaux', href: journaux(), icon: Library },
+        { title: 'Import de données', href: imports(), icon: Upload },
     ];
 
     // Piste d'audit : administrateur, comptable et auditeur.
     if (['admin', 'comptable', 'auditeur'].includes(role.value ?? '')) {
-        parametrage.push({
+        structure.push({
             title: "Piste d'audit",
             href: audit(),
             icon: ShieldCheck,
@@ -115,14 +113,14 @@ const groupes = computed<NavGroup[]>(() => {
     }
 
     if (role.value === 'admin') {
-        parametrage.push({
+        structure.push({
             title: 'Accès clients',
             href: accesClients(),
             icon: UserPlus,
         });
     }
 
-    parametrage.push({
+    structure.push({
         title: 'Organisations',
         href: organisations(),
         icon: Building2,
@@ -130,20 +128,20 @@ const groupes = computed<NavGroup[]>(() => {
 
     return [
         {
-            title: 'Tiers',
-            items: [
-                { title: 'Tiers', href: tiers(), icon: Users },
-                { title: 'Lettrage', href: lettrage(), icon: Link2 },
-                { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
-            ],
-        },
-        {
-            title: 'Trésorerie',
+            title: 'Traitement',
             items: [
                 {
-                    title: 'Recettes et dépenses',
-                    href: recettesDepenses(),
-                    icon: Wallet,
+                    title: 'Journaux de saisie',
+                    href: journauxSaisie(),
+                    icon: Table2,
+                },
+                { title: 'Écritures', href: ecritures(), icon: NotebookPen },
+                { title: 'Factures et devis', href: ventes(), icon: FileText },
+                { title: 'Pièces à traiter', href: pieces(), icon: Inbox },
+                {
+                    title: 'Interrogation et lettrage',
+                    href: lettrage(),
+                    icon: Link2,
                 },
                 {
                     title: 'Rapprochement bancaire',
@@ -155,49 +153,51 @@ const groupes = computed<NavGroup[]>(() => {
                     href: mobileMoney(),
                     icon: Smartphone,
                 },
-                {
-                    title: 'Prévision de trésorerie',
-                    href: tresorerie(),
-                    icon: TrendingUp,
-                },
-            ],
-        },
-        {
-            title: 'Fiscalité',
-            items: [
                 { title: 'TVA', href: tva(), icon: Receipt },
                 {
                     title: 'Déclarations du mois',
                     href: declarations(),
                     icon: ClipboardList,
                 },
-            ],
-        },
-        {
-            title: 'Consultation et états',
-            items: [
-                { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
-                { title: 'Balance', href: balance(), icon: Scale },
-                {
-                    title: 'États financiers',
-                    href: etats(),
-                    icon: FileSpreadsheet,
-                },
-            ],
-        },
-        {
-            title: 'Pilotage',
-            items: [
-                { title: 'Budget', href: budget(), icon: PiggyBank },
-                { title: 'Projets', href: projets(), icon: FolderKanban },
                 {
                     title: 'Immobilisations',
                     href: immobilisations(),
                     icon: Warehouse,
                 },
+                {
+                    title: 'Exercices et clôture',
+                    href: exercices(),
+                    icon: CalendarRange,
+                },
             ],
         },
-        { title: 'Paramétrage', items: parametrage },
+        {
+            title: 'États',
+            items: [
+                { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
+                { title: 'Balance', href: balance(), icon: Scale },
+                { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
+                {
+                    title: 'Recettes et dépenses',
+                    href: recettesDepenses(),
+                    icon: Wallet,
+                },
+                {
+                    title: 'États financiers',
+                    href: etats(),
+                    icon: FileSpreadsheet,
+                },
+                {
+                    title: 'Prévision de trésorerie',
+                    href: tresorerie(),
+                    icon: TrendingUp,
+                },
+                { title: 'Budget', href: budget(), icon: PiggyBank },
+                { title: 'Projets', href: projets(), icon: FolderKanban },
+            ],
+        },
+        // Le paramétrage sert peu au quotidien : replié au départ.
+        { title: 'Structure', replie: true, items: structure },
     ];
 });
 </script>
