@@ -17,7 +17,10 @@ import type {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Écritures', href: index() }],
+        breadcrumbs: [
+            { title: 'Écritures', href: index() },
+            { title: 'Nouvelle écriture', href: '#' },
+        ],
     },
 });
 
@@ -82,6 +85,7 @@ defineProps<{
             :taxes="taxes"
             :projets="projets"
             :piece-id="piece?.id ?? null"
+            :retour="index()"
             creation
         />
     </div>

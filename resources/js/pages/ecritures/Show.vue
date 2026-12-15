@@ -37,7 +37,10 @@ import type { Option } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Écritures', href: index() }],
+        breadcrumbs: [
+            { title: 'Écritures', href: index() },
+            { title: 'Écriture', href: '#' },
+        ],
     },
 });
 

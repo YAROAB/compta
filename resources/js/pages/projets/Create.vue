@@ -8,7 +8,10 @@ import { index } from '@/routes/projets';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Projets', href: index() }],
+        breadcrumbs: [
+            { title: 'Projets', href: index() },
+            { title: 'Nouveau projet', href: '#' },
+        ],
     },
 });
 

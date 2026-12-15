@@ -19,6 +19,7 @@ defineOptions({
         breadcrumbs: [
             { title: 'Écritures', href: ecritures() },
             { title: 'Modèles et abonnements', href: index() },
+            { title: 'Modèle', href: '#' },
         ],
     },
 });
@@ -51,6 +52,7 @@ defineProps<{
             :tiers="tiers"
             :taxes="taxes"
             :projets="projets"
+            :retour="index()"
         />
     </div>
 </template>

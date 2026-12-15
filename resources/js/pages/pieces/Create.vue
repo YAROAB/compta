@@ -18,7 +18,10 @@ import { create, index, show } from '@/routes/ecritures';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Écritures', href: index() }],
+        breadcrumbs: [
+            { title: 'Écritures', href: index() },
+            { title: 'Saisie depuis une pièce', href: '#' },
+        ],
     },
 });
 

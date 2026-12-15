@@ -17,7 +17,10 @@ import type { Exercice, Periode } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Exercices', href: index() }],
+        breadcrumbs: [
+            { title: 'Exercices', href: index() },
+            { title: 'Exercice', href: '#' },
+        ],
     },
 });
 

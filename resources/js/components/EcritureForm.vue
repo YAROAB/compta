@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
-import { Lightbulb, Plus, Scale, Trash2, TriangleAlert } from '@lucide/vue';
-import { computed, watch } from 'vue';
+import type { InertiaLinkProps } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
+import { Lightbulb, Plus, Scale, Trash2, TriangleAlert, X } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import CompteSelect from '@/components/CompteSelect.vue';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useInfobulles } from '@/composables/useInfobulles';
@@ -39,6 +48,8 @@ const props = defineProps<{
     projets?: ProjetSaisie[];
     creation?: boolean;
     pieceId?: number | null;
+    /** Page où revenir quand on abandonne la saisie. */
+    retour?: NonNullable<InertiaLinkProps['href']>;
 }>();
 
 let compteur = 0;
@@ -380,6 +391,25 @@ function erreurLigne(index: number, champ: string) {
     return erreurs.value[`lignes.${index}.${champ}`];
 }
 
+/* ---------- Abandon ---------- */
+
+const abandon = ref(false);
+
+function quitter() {
+    if (props.retour) {
+        router.visit(props.retour);
+    }
+}
+
+/** Rien n'est enregistré tant qu'on n'a pas cliqué sur « Enregistrer ». */
+function abandonner() {
+    if (form.isDirty) {
+        abandon.value = true;
+    } else {
+        quitter();
+    }
+}
+
 function enregistrer(apres = '') {
     form.apres = apres;
     form.submit(props.action.method, props.action.url, {
@@ -696,6 +726,15 @@ function enregistrer(apres = '') {
                 </dl>
                 <div class="flex gap-2">
                     <Button
+                        v-if="retour"
+                        type="button"
+                        variant="outline"
+                        :disabled="form.processing"
+                        @click="abandonner"
+                    >
+                        <X /><span class="max-sm:sr-only">Abandonner</span>
+                    </Button>
+                    <Button
                         type="submit"
                         class="flex-1"
                         :disabled="form.processing || !equilibree"
@@ -716,4 +755,27 @@ function enregistrer(apres = '') {
             </div>
         </div>
     </form>
+
+    <Dialog v-model:open="abandon">
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Abandonner cette saisie ?</DialogTitle>
+                <DialogDescription>
+                    {{
+                        creation
+                            ? "Rien n'a été enregistré : ce que vous avez saisi sera perdu."
+                            : 'Vos modifications ne seront pas enregistrées.'
+                    }}
+                </DialogDescription>
+            </DialogHeader>
+            <DialogFooter class="gap-2">
+                <Button variant="outline" @click="abandon = false">
+                    Continuer la saisie
+                </Button>
+                <Button variant="destructive" @click="quitter">
+                    Abandonner
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 </template>

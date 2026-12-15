@@ -14,7 +14,10 @@ import type {
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Factures et devis', href: index() }],
+        breadcrumbs: [
+            { title: 'Factures et devis', href: index() },
+            { title: 'Nouveau document', href: '#' },
+        ],
     },
 });
 

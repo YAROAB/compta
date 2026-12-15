@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, setLayoutProps } from '@inertiajs/vue3';
 import ImmobilisationController from '@/actions/App/Http/Controllers/Comptabilite/ImmobilisationController';
 import Heading from '@/components/Heading.vue';
 import ImmobilisationFields from '@/components/ImmobilisationFields.vue';
@@ -8,16 +8,19 @@ import type {
     ImmobilisationFormulaire,
 } from '@/components/ImmobilisationFields.vue';
 import { Button } from '@/components/ui/button';
-import { index } from '@/routes/immobilisations';
+import { index, show } from '@/routes/immobilisations';
 import type { Option } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Immobilisations', href: index() }],
+        breadcrumbs: [
+            { title: 'Immobilisations', href: index() },
+            { title: 'Modification', href: '#' },
+        ],
     },
 });
 
-defineProps<{
+const props = defineProps<{
     immobilisation: ImmobilisationFormulaire;
     verrouille: boolean;
     comptesActif: CompteActif[];
@@ -25,6 +28,15 @@ defineProps<{
     comptesDotation: Option[];
     modes: Option[];
 }>();
+
+// Le fil d'Ariane repasse par la fiche que l'on modifie.
+setLayoutProps({
+    breadcrumbs: [
+        { title: 'Immobilisations', href: index() },
+        { title: 'Fiche', href: show(props.immobilisation.id) },
+        { title: 'Modification', href: '#' },
+    ],
+});
 </script>
 
 <template>

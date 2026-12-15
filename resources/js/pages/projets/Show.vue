@@ -18,7 +18,10 @@ import type { Projet } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Projets', href: index() }],
+        breadcrumbs: [
+            { title: 'Projets', href: index() },
+            { title: 'Projet', href: '#' },
+        ],
     },
 });
 
