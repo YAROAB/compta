@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { Plus, Scale, Trash2 } from '@lucide/vue';
+import { Lightbulb, Plus, Scale, Trash2, TriangleAlert } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import CompteSelect from '@/components/CompteSelect.vue';
 import InputError from '@/components/InputError.vue';
@@ -8,6 +8,14 @@ import NativeSelect from '@/components/NativeSelect.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useInfobulles } from '@/composables/useInfobulles';
+import {
+    calculerTva,
+    controler,
+    prefixesSuggeres,
+    regles,
+    sensProbable,
+} from '@/lib/assistance';
 import { formatMontant } from '@/lib/format';
 import { enCentimes, montantValide, versSaisie } from '@/lib/montant';
 import { cn } from '@/lib/utils';
@@ -213,11 +221,6 @@ const optionsTaxes = computed(() =>
         .map((t) => ({ value: String(t.id), label: t.libelle })),
 );
 
-/** Montant de TVA arrondi au franc (pas de centimes en XOF). */
-function calculerTva(base: number, taux: number) {
-    return Math.round((base * taux) / 100 / 100) * 100;
-}
-
 function synchroniserTva(tva: LigneSaisie) {
     const ht = form.lignes.find((l) => l.cle === tva.source);
     const taxe = taxeParId(tva.taxe_id);
@@ -282,6 +285,39 @@ watch(
             });
     },
 );
+
+/* ---------- Assistance à la saisie ---------- */
+
+const { actives: aideActive } = useInfobulles();
+
+const typeJournal = computed(() => journalParId(form.journal_id)?.type ?? '');
+const conseil = computed(() => regles[typeJournal.value]?.conseil ?? null);
+
+const avertissements = computed(() =>
+    controler({
+        typeJournal: typeJournal.value,
+        date: form.date,
+        lignes: form.lignes,
+        numeros: numeroParId.value,
+        taxes: props.taxes,
+        tiers: props.tiers,
+    }),
+);
+
+const avertissementsGeneraux = computed(() =>
+    avertissements.value.filter((a) => a.ligne === null),
+);
+
+function avertissementsLigne(index: number) {
+    return avertissements.value.filter((a) => a.ligne === index);
+}
+
+function comptesSuggeres(ligne: LigneSaisie) {
+    return prefixesSuggeres(
+        typeJournal.value,
+        sensProbable(ligne, ecart.value),
+    );
+}
 
 function ajouterLigne() {
     form.lignes.push(ligneVide());
@@ -400,6 +436,14 @@ function enregistrer(apres = '') {
             </div>
         </section>
 
+        <p
+            v-if="conseil && aideActive"
+            class="flex gap-2 rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground"
+        >
+            <Lightbulb class="mt-0.5 size-4 shrink-0" />
+            <span>{{ conseil }}</span>
+        </p>
+
         <section class="grid gap-3">
             <div class="flex items-center justify-between">
                 <h2 class="font-medium">Lignes</h2>
@@ -422,6 +466,7 @@ function enregistrer(apres = '') {
                         :model-value="ligne.compte_id"
                         :comptes="comptes"
                         :invalide="!!erreurLigne(i, 'compte_id')"
+                        :suggeres="comptesSuggeres(ligne)"
                         @update:model-value="(c) => changerCompte(ligne, c)"
                     />
                     <p
@@ -552,7 +597,48 @@ function enregistrer(apres = '') {
                         <Trash2 /><span class="md:sr-only">Retirer</span>
                     </Button>
                 </div>
+
+                <ul
+                    v-if="avertissementsLigne(i).length"
+                    class="grid gap-1 md:col-span-full"
+                >
+                    <li
+                        v-for="a in avertissementsLigne(i)"
+                        :key="a.message"
+                        class="flex flex-wrap items-start gap-x-2 gap-y-1 text-sm text-amber-700 dark:text-amber-400"
+                    >
+                        <TriangleAlert class="mt-0.5 size-4 shrink-0" />
+                        <span class="min-w-0 flex-1">{{ a.message }}</span>
+                        <button
+                            v-if="a.correction"
+                            type="button"
+                            class="font-medium underline underline-offset-4"
+                            @click="a.correction.appliquer(form.lignes)"
+                        >
+                            {{ a.correction.libelle }}
+                        </button>
+                    </li>
+                </ul>
             </div>
+
+            <ul v-if="avertissementsGeneraux.length" class="grid gap-1">
+                <li
+                    v-for="a in avertissementsGeneraux"
+                    :key="a.message"
+                    class="flex flex-wrap items-start gap-x-2 gap-y-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+                >
+                    <TriangleAlert class="mt-0.5 size-4 shrink-0" />
+                    <span class="min-w-0 flex-1">{{ a.message }}</span>
+                    <button
+                        v-if="a.correction"
+                        type="button"
+                        class="font-medium underline underline-offset-4"
+                        @click="a.correction.appliquer(form.lignes)"
+                    >
+                        {{ a.correction.libelle }}
+                    </button>
+                </li>
+            </ul>
 
             <InputError :message="form.errors.lignes" />
 

@@ -11,6 +11,8 @@ const props = defineProps<{
     comptes: CompteCompact[];
     id?: string;
     invalide?: boolean;
+    /** Préfixes des comptes attendus ici : ils sont proposés en premier. */
+    suggeres?: string[];
 }>();
 
 const modele = defineModel<number | null>({ required: true });
@@ -50,29 +52,46 @@ watch(selection, (c) => {
     }
 });
 
-const resultats = computed(() => {
+/** Rang du préfixe attendu que porte le compte, ou -1. */
+const rang = (c: { numero: string }) =>
+    (props.suggeres ?? []).findIndex((p) => c.numero.startsWith(p));
+const estSuggere = (c: { numero: string }) => rang(c) >= 0;
+
+const correspondances = computed(() => {
     const q = saisie.value.trim();
 
     if (q === '' || q === affichage(selection.value)) {
-        return index.value.slice(0, LIMITE);
+        return index.value;
     }
 
     if (/^\d+$/.test(q)) {
-        return index.value
-            .filter((c) => c.numero.startsWith(q))
-            .slice(0, LIMITE);
+        return index.value.filter((c) => c.numero.startsWith(q));
     }
 
     const mots = sansAccents(q).split(/\s+/);
 
-    return index.value
-        .filter((c) =>
-            mots.every(
-                (m) => c.recherche.includes(m) || c.numero.startsWith(m),
-            ),
-        )
-        .slice(0, LIMITE);
+    return index.value.filter((c) =>
+        mots.every((m) => c.recherche.includes(m) || c.numero.startsWith(m)),
+    );
 });
+
+// Les comptes attendus pour ce journal et ce côté passent en tête.
+const suggestions = computed(() =>
+    props.suggeres?.length
+        ? correspondances.value
+              .filter(estSuggere)
+              // Dans l'ordre des préfixes : le plus courant d'abord.
+              .sort((a, b) => rang(a) - rang(b))
+              .slice(0, LIMITE)
+        : [],
+);
+
+const resultats = computed(() => [
+    ...suggestions.value,
+    ...correspondances.value
+        .filter((c) => !props.suggeres?.length || !estSuggere(c))
+        .slice(0, LIMITE - suggestions.value.length),
+]);
 
 watch(resultats, () => (actif.value = 0));
 
@@ -150,25 +169,39 @@ function clavier(evenement: KeyboardEvent) {
             >
                 Aucun compte imputable ne correspond.
             </li>
-            <li
-                v-for="(c, i) in resultats"
-                :key="c.id"
-                role="option"
-                :aria-selected="i === actif"
-                :class="
-                    cn(
-                        'flex cursor-pointer gap-2 px-3 py-2',
-                        i === actif && 'bg-accent text-accent-foreground',
-                    )
-                "
-                @mousedown.prevent="choisir(c.id)"
-                @mouseenter="actif = i"
-            >
-                <span class="w-16 shrink-0 font-mono tabular-nums">
-                    {{ c.numero }}
-                </span>
-                <span class="min-w-0 flex-1">{{ c.libelle }}</span>
-            </li>
+            <template v-for="(c, i) in resultats" :key="c.id">
+                <li
+                    v-if="suggestions.length && i === 0"
+                    role="presentation"
+                    class="px-3 pt-1 pb-0.5 text-xs font-medium text-muted-foreground"
+                >
+                    Suggérés pour ce journal
+                </li>
+                <li
+                    v-if="suggestions.length && i === suggestions.length"
+                    role="presentation"
+                    class="mt-1 border-t px-3 pt-2 pb-0.5 text-xs font-medium text-muted-foreground"
+                >
+                    Autres comptes
+                </li>
+                <li
+                    role="option"
+                    :aria-selected="i === actif"
+                    :class="
+                        cn(
+                            'flex cursor-pointer gap-2 px-3 py-2',
+                            i === actif && 'bg-accent text-accent-foreground',
+                        )
+                    "
+                    @mousedown.prevent="choisir(c.id)"
+                    @mouseenter="actif = i"
+                >
+                    <span class="w-16 shrink-0 font-mono tabular-nums">
+                        {{ c.numero }}
+                    </span>
+                    <span class="min-w-0 flex-1">{{ c.libelle }}</span>
+                </li>
+            </template>
         </ul>
     </div>
 </template>

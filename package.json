@@ -8,6 +8,7 @@
         "dev": "vp dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
+        "test": "LARAVEL_BYPASS_ENV_CHECK=1 vp test run",
         "types:check": "vue-tsc --noEmit"
     },
     "dependencies": {

@@ -35,6 +35,7 @@ Avant de proposer une modification, tout doit passer :
 vendor/bin/pint            # format PHP (la CI échoue sinon : composer lint:check)
 npm run check:fix && npm run check
 npm run types:check
+npm run test                 # tests du front (règles d'assistance à la saisie)
 php artisan test --compact
 ```
 
