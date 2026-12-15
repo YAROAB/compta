@@ -17,10 +17,10 @@ class ImportTiers extends Importateur
     public function champs(): array
     {
         return [
-            'code' => ['code', 'codetiers', 'numerotiers', 'ntiers', 'notiers', 'numero', 'compauxnum', 'comptetiers', 'compteauxiliaire', 'auxiliaire', 'reference', 'ref', 'codeclient', 'codefournisseur'],
+            'code' => ['code', 'codetiers', 'numerotiers', 'ntiers', 'notiers', 'numero', 'compauxnum', 'comptetiers', 'compteauxiliaire', 'auxiliaire', 'reference', 'ref', 'codeclient', 'codefournisseur', 'ncomptetiers', 'numerocomptetiers', 'nocomptetiers'],
             'nom' => ['nom', 'raisonsociale', 'intitule', 'compauxlib', 'libelle', 'denomination', 'designation', 'nomtiers', 'nomouraisonsociale'],
             'type' => ['type', 'typetiers', 'categorie', 'nature'],
-            'compte' => ['comptecollectif', 'collectif', 'compte', 'comptegeneral', 'comptenum', 'ncompte', 'numerocompte'],
+            'compte' => ['comptecollectif', 'collectif', 'compte', 'comptegeneral', 'comptenum', 'ncompte', 'numerocompte', 'compteprincipal', 'ncompteprincipal', 'ncomptegeneral', 'ncomptecollectif'],
             'nif' => ['nif', 'numeroidentificationfiscale', 'identifiantfiscal', 'numerofiscal', 'ifu', 'ninea', 'nfiscal'],
             'rccm' => ['rccm', 'registreducommerce', 'rc', 'nrccm'],
             'telephone' => ['telephone', 'tel', 'phone', 'portable', 'mobile', 'ntelephone'],

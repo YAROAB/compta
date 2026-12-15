@@ -4,11 +4,13 @@ namespace App\Services\Import;
 
 use App\Actions\Comptabilite\EnregistrerEcriture;
 use App\Actions\Comptabilite\TrouverPeriodeOuverte;
+use App\Enums\TypeJournal;
 use App\Models\Exercice;
 use App\Models\Organisation;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -27,12 +29,13 @@ class ImportEcritures extends ImportLignesComptables
     {
         return [
             'journal' => ['journal', 'journalcode', 'codejournal', 'jnl', 'cj', 'codejnl', 'journaux'],
+            'journalLibelle' => ['journallib', 'libellejournal', 'intitulejournal', 'intituledujournal', 'libelledujournal'],
             'date' => ['date', 'ecrituredate', 'dateecriture', 'datepiece', 'datedecriture', 'dateoperation', 'jour', 'datedepiece'],
             'piece' => ['ecriturenum', 'numeroecriture', 'necriture', 'noecriture', 'numecriture', 'numeropiece', 'npiece', 'nopiece', 'piece', 'numerodepiece', 'numeromouvement', 'mouvement'],
             'reference' => ['pieceref', 'reference', 'ref', 'referencepiece', 'refpiece', 'numerofacture', 'nfacture', 'facture'],
             'libelle' => ['ecriturelib', 'libelle', 'libelleecriture', 'intitule', 'designation', 'libellemouvement', 'libelleoperation'],
             'compte' => self::ALIAS_COMPTE,
-            'tiers' => ['compauxnum', 'tiers', 'codetiers', 'compteauxiliaire', 'auxiliaire', 'comptetiers', 'numerotiers'],
+            'tiers' => ['compauxnum', 'tiers', 'codetiers', 'compteauxiliaire', 'auxiliaire', 'comptetiers', 'numerotiers', 'ncomptetiers', 'numerocomptetiers', 'nocomptetiers'],
             ...$this->champsMontants(),
         ];
     }
@@ -53,6 +56,8 @@ class ImportEcritures extends ImportLignesComptables
         $this->preparer($organisation);
         $journaux = $organisation->journaux()->get(['id', 'code', 'actif'])->keyBy(fn ($j) => strtoupper($j->code));
         $groupes = [];
+        // Journaux du fichier absents du dossier (codes Sage : ACH, VTE, BQ1…).
+        $nouveaux = [];
 
         foreach ($tableau->lignes() as $ligne => $v) {
             $code = strtoupper((string) Valeurs::texte($v['journal']));
@@ -67,10 +72,20 @@ class ImportEcritures extends ImportLignesComptables
             }
 
             $journal = $journaux->get($code);
-            if ($journal === null || ! $journal->actif) {
-                $analyse->erreur($ligne, "Journal « {$code} » introuvable ou inactif : créez-le dans Journaux.");
+            if ($journal !== null && ! $journal->actif) {
+                $analyse->erreur($ligne, "Journal « {$code} » inactif : réactivez-le dans les codes journaux.");
 
                 continue;
+            }
+
+            if ($journal === null) {
+                if (preg_match('/^[A-Z0-9]{1,6}$/', $code) !== 1) {
+                    $analyse->erreur($ligne, "Journal « {$code} » introuvable, et son code ne peut pas être repris (6 lettres ou chiffres au plus) : créez-le dans les codes journaux.");
+
+                    continue;
+                }
+
+                $nouveaux[$code] ??= Valeurs::texte($v['journalLibelle'] ?? null);
             }
 
             $cle = $code.'|'.($piece ?? $date->toDateString().'|'.$reference);
@@ -90,8 +105,8 @@ class ImportEcritures extends ImportLignesComptables
 
             $groupes[$cle] ??= [
                 'premiere' => $ligne,
-                'journal_id' => $journal->id,
-                'journal' => $journal->code,
+                'journal_id' => $journal?->id,
+                'journal' => $journal->code ?? $code,
                 'date' => $date,
                 'reference' => mb_substr((string) ($reference ?? $piece), 0, 50),
                 'libelle' => null,
@@ -126,6 +141,7 @@ class ImportEcritures extends ImportLignesComptables
             unset($groupe);
         }
 
+        $creations = $this->journauxACreer($nouveaux, $groupes, $analyse);
         $periodes = [];
         $total = 0;
         $nombreLignes = 0;
@@ -164,13 +180,14 @@ class ImportEcritures extends ImportLignesComptables
                 continue;
             }
 
-            if ($organisation->ecritures()->where('journal_id', $groupe['journal_id'])->whereDate('date', $groupe['date'])->where('reference', $groupe['reference'])->exists()) {
+            if ($groupe['journal_id'] !== null && $organisation->ecritures()->where('journal_id', $groupe['journal_id'])->whereDate('date', $groupe['date'])->where('reference', $groupe['reference'])->exists()) {
                 $analyse->avertissement($ligne, "{$nom} du {$groupe['date']->format('d/m/Y')} existe peut-être déjà (même journal, date et référence).");
             }
 
             $libelle = mb_substr($groupe['libelle'] ?? "Import {$groupe['reference']}", 0, 255);
             $analyse->operations[] = [
                 'journal_id' => $groupe['journal_id'],
+                'journal' => $creations[$groupe['journal']] ?? null,
                 'date' => $groupe['date']->toDateString(),
                 'reference' => $groupe['reference'],
                 'libelle' => $libelle,
@@ -199,17 +216,76 @@ class ImportEcritures extends ImportLignesComptables
         ];
         $analyse->resume = [
             'Écritures à créer' => self::nombre(count($analyse->operations)),
+            ...($creations === [] ? [] : ['Journaux à créer' => implode(', ', array_keys($creations))]),
             'Lignes' => self::nombre($nombreLignes),
             'Total débit' => self::formater($total),
         ];
     }
 
+    /**
+     * Journaux absents du dossier, avec le type déduit de leurs écritures :
+     * un même compte de classe 5 dans chaque pièce désigne un journal de
+     * trésorerie, des fournisseurs un journal d'achats, des clients un
+     * journal de ventes ; à défaut, opérations diverses.
+     *
+     * @param  array<string, string|null>  $nouveaux  code => libellé du fichier
+     * @param  array<string, array<string, mixed>>  $groupes
+     * @return array<string, array{code: string, libelle: string, type: string, compte_id: int|null}>
+     */
+    private function journauxACreer(array $nouveaux, array $groupes, Analyse $analyse): array
+    {
+        $creations = [];
+
+        foreach ($nouveaux as $code => $libelle) {
+            $pieces = array_filter($groupes, fn (array $g) => $g['journal'] === $code && $g['lignes'] !== []);
+            $numeros = fn (array $piece) => array_map(fn (array $l) => $this->numeros[$l['compte_id']] ?? '', $piece['lignes']);
+            $tous = array_merge([], ...array_map($numeros, array_values($pieces)));
+            $commence = fn (string $prefixe) => array_filter($tous, fn (string $n) => str_starts_with($n, $prefixe)) !== [];
+
+            // Comptes de trésorerie présents dans toutes les pièces du journal.
+            $tresorerie = null;
+            foreach ($pieces as $piece) {
+                $classe5 = array_values(array_unique(array_filter($numeros($piece), fn (string $n) => str_starts_with($n, '5'))));
+                $tresorerie = $tresorerie === null ? $classe5 : array_values(array_intersect($tresorerie, $classe5));
+            }
+
+            $type = match (true) {
+                in_array($code, ['AN', 'RAN', 'ANO', 'ANV'], true) || str_contains(Valeurs::cle((string) $libelle), 'nouveau') => TypeJournal::ANouveaux,
+                $tresorerie !== null && count($tresorerie) === 1 => TypeJournal::Tresorerie,
+                $commence('40') && ! $commence('41') => TypeJournal::Achats,
+                $commence('41') && ! $commence('40') => TypeJournal::Ventes,
+                default => TypeJournal::OperationsDiverses,
+            };
+
+            $creations[$code] = [
+                'code' => $code,
+                'libelle' => mb_substr($libelle ?? "Journal {$code}", 0, 100),
+                'type' => $type->value,
+                'compte_id' => $type === TypeJournal::Tresorerie ? array_search($tresorerie[0], $this->numeros, true) : null,
+            ];
+
+            $analyse->avertissement(null, "Le journal « {$code} » n'existe pas dans ce dossier : il sera créé avec le type « {$type->label()} », à vérifier ensuite dans les codes journaux.");
+        }
+
+        return $creations;
+    }
+
     public function importer(Organisation $organisation, User $auteur, Analyse $analyse, ?Exercice $exercice): array
     {
-        DB::transaction(function () use ($organisation, $auteur, $analyse) {
+        $aCreer = collect($analyse->operations)->pluck('journal')->filter()->keyBy('code');
+
+        if ($aCreer->isNotEmpty() && Gate::forUser($auteur)->denies('parametrer', $organisation)) {
+            throw ValidationException::withMessages([
+                'import' => 'Ce fichier contient des journaux absents du dossier ('.$aCreer->keys()->implode(', ').') : demandez à un administrateur de les créer, ou de faire cet import.',
+            ]);
+        }
+
+        DB::transaction(function () use ($organisation, $auteur, $analyse, $aCreer) {
+            $crees = $aCreer->map(fn (array $j) => $organisation->journaux()->create($j)->id);
+
             foreach ($analyse->operations as $operation) {
                 $this->enregistrer->handle($organisation, $auteur, [
-                    'journal_id' => $operation['journal_id'],
+                    'journal_id' => $operation['journal_id'] ?? $crees[$operation['journal']['code']],
                     'date' => Carbon::parse($operation['date']),
                     'reference' => $operation['reference'],
                     'libelle' => $operation['libelle'],

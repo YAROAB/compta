@@ -14,7 +14,7 @@ import type { Option } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Import Excel', href: index() }],
+        breadcrumbs: [{ title: 'Import de données', href: index() }],
     },
 });
 
@@ -39,14 +39,52 @@ const choisi = computed(() => props.types.find((t) => t.value === type.value));
 </script>
 
 <template>
-    <Head title="Import Excel" />
+    <Head title="Import de données" />
 
     <div class="mx-auto grid w-full max-w-2xl gap-6 p-4">
         <Heading
             aide="imports"
-            title="Import depuis Excel"
+            title="Import de données"
             description="Reprenez vos données depuis Excel, un fichier CSV ou le FEC exporté par Sage ou Ciel. Rien n'est enregistré avant l'aperçu."
         />
+
+        <details class="rounded-xl border bg-muted/30 p-3 text-sm">
+            <summary class="cursor-pointer font-medium">
+                Vous venez de Sage ?
+            </summary>
+            <div class="mt-2 grid gap-2 text-muted-foreground">
+                <p>
+                    Exportez vos données depuis Sage au format Excel ou texte,
+                    puis importez-les ici dans cet ordre :
+                </p>
+                <ol class="list-decimal space-y-1 pl-5">
+                    <li>
+                        <strong class="text-foreground">Plan de comptes</strong>
+                        : seuls vos sous-comptes absents du plan OHADA sont
+                        ajoutés.
+                    </li>
+                    <li>
+                        <strong class="text-foreground">Tiers</strong> :
+                        clients, fournisseurs et salariés, avec leur compte
+                        collectif.
+                    </li>
+                    <li>
+                        <strong class="text-foreground">
+                            Balance d'ouverture ou écritures
+                        </strong>
+                        : la balance pour repartir d'un solde, les écritures
+                        pour reprendre l'historique.
+                    </li>
+                </ol>
+                <p>
+                    Les numéros complétés par des zéros (« 40110000 ») sont
+                    rapprochés de vos comptes (« 4011 »), les en-têtes de
+                    colonnes de Sage sont reconnus, et les journaux du fichier
+                    qui n'existent pas encore ici (ACH, VTE, BQ1…) sont créés à
+                    l'import.
+                </p>
+            </div>
+        </details>
 
         <div
             class="grid gap-2"
