@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Link2, Unlink } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import LettrageController from '@/actions/App/Http/Controllers/Comptabilite/LettrageController';
+import CompteSelect from '@/components/CompteSelect.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
@@ -10,12 +11,13 @@ import { Button } from '@/components/ui/button';
 import { useFiltres } from '@/composables/useFiltres';
 import { formatDate, formatMontant } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { show as ecriture } from '@/routes/ecritures';
 import { index } from '@/routes/lettrage';
-import type { Option } from '@/types';
+import type { CompteCompact, Option } from '@/types';
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Lettrage', href: index() }],
+        breadcrumbs: [{ title: 'Interrogation et lettrage', href: index() }],
     },
 });
 
@@ -28,15 +30,30 @@ type Ligne = {
     libelle: string;
     tiers: string | null;
     tiers_id: number | null;
+    debit: number;
+    credit: number;
     montant: number;
     lettrage: string | null;
 };
 
 const props = defineProps<{
-    comptes: Option[];
+    comptes: CompteCompact[];
+    compte: {
+        id: number;
+        numero: string;
+        libelle: string;
+        lettrable: boolean;
+    } | null;
     tiers: Option[];
-    filtres: { compte: number | null; tiers: number | null; toutes: boolean };
+    filtres: {
+        compte: number | null;
+        tiers: number | null;
+        etat: 'non' | 'toutes' | 'lettrees';
+    };
     lignes: Ligne[];
+    totaux: { debit: number; credit: number };
+    /** Plus de lignes que la limite affichée. */
+    tronque: boolean;
     peutLettrer: boolean;
 }>();
 
@@ -51,7 +68,7 @@ function filtrer(changement: Record<string, string | number | null>) {
     appliquer({
         compte: props.filtres.compte,
         tiers: props.filtres.tiers,
-        toutes: props.filtres.toutes ? 1 : null,
+        etat: props.filtres.etat === 'non' ? null : props.filtres.etat,
         ...changement,
     });
 }
@@ -80,10 +97,21 @@ const solde = computed(() =>
         .reduce((s, l) => s + centimes(l.montant), 0),
 );
 
-const soldeNonLettre = computed(() =>
-    props.lignes
-        .filter((l) => !l.lettrage)
-        .reduce((s, l) => s + centimes(l.montant), 0),
+const etats = [
+    { valeur: 'non', libelle: 'Non lettrées' },
+    { valeur: 'toutes', libelle: 'Toutes' },
+    { valeur: 'lettrees', libelle: 'Lettrées' },
+] as const;
+
+/** Solde après chaque ligne affichée, en centimes. */
+const progressif = computed(() => {
+    let cumul = 0;
+
+    return props.lignes.map((l) => (cumul += centimes(l.montant)));
+});
+
+const soldeTotal = computed(
+    () => centimes(props.totaux.debit) - centimes(props.totaux.credit),
 );
 
 const possible = computed(
@@ -118,30 +146,30 @@ const sens = (v: number) =>
 </script>
 
 <template>
-    <Head title="Lettrage" />
+    <Head title="Interrogation et lettrage" />
 
-    <div class="mx-auto grid w-full max-w-4xl gap-4 p-4 pb-32">
+    <div class="mx-auto grid w-full max-w-5xl gap-4 p-4 pb-32">
         <Heading
             aide="lettrage"
-            title="Lettrage"
-            description="Rapprochez factures et règlements d'un compte de tiers : les lignes sélectionnées doivent se solder."
+            title="Interrogation et lettrage"
+            description="Consultez les mouvements d'un compte et rapprochez factures et règlements : les lignes sélectionnées doivent se solder."
         />
 
         <p
             v-if="comptes.length === 0"
             class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
         >
-            Aucune écriture validée sur un compte lettrable.
+            Aucune écriture validée à consulter.
         </p>
 
         <template v-else>
             <div class="grid gap-2 sm:grid-cols-2">
-                <NativeSelect
-                    aria-label="Compte"
-                    :model-value="filtres.compte ? String(filtres.compte) : ''"
-                    :options="comptes"
+                <CompteSelect
+                    id="compte"
+                    :model-value="filtres.compte"
+                    :comptes="comptes"
                     @update:model-value="
-                        (v) => filtrer({ compte: v, tiers: null })
+                        (v) => v && filtrer({ compte: v, tiers: null })
                     "
                 />
                 <NativeSelect
@@ -153,28 +181,56 @@ const sens = (v: number) =>
                     @update:model-value="(v) => filtrer({ tiers: v })"
                 />
             </div>
-            <div class="flex items-center justify-between gap-2 text-sm">
-                <label class="flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        class="size-4"
-                        :checked="filtres.toutes"
-                        @change="
-                            (e: Event) =>
-                                filtrer({
-                                    toutes: (e.target as HTMLInputElement)
-                                        .checked
-                                        ? 1
-                                        : null,
-                                })
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <nav class="flex gap-1 rounded-lg bg-muted p-1 text-sm">
+                    <button
+                        v-for="e in etats"
+                        :key="e.valeur"
+                        type="button"
+                        :aria-pressed="filtres.etat === e.valeur"
+                        :class="
+                            cn(
+                                'rounded-md px-3 py-1',
+                                filtres.etat === e.valeur
+                                    ? 'bg-background font-medium shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground',
+                            )
                         "
-                    />
-                    Afficher les lignes lettrées
-                </label>
-                <span class="text-muted-foreground tabular-nums">
-                    Non lettré : {{ sens(soldeNonLettre) }}
-                </span>
+                        @click="
+                            filtrer({
+                                etat: e.valeur === 'non' ? null : e.valeur,
+                            })
+                        "
+                    >
+                        {{ e.libelle }}
+                    </button>
+                </nav>
+                <dl class="flex gap-4 text-sm tabular-nums">
+                    <div>
+                        <dt class="text-xs text-muted-foreground">Débit</dt>
+                        <dd>{{ formatMontant(totaux.debit) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-muted-foreground">Crédit</dt>
+                        <dd>{{ formatMontant(totaux.credit) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-muted-foreground">Solde</dt>
+                        <dd class="font-medium">
+                            {{ sens(soldeTotal / 100) }}
+                        </dd>
+                    </div>
+                </dl>
             </div>
+
+            <p
+                v-if="compte && !compte.lettrable"
+                class="text-sm text-muted-foreground"
+            >
+                Ce compte se consulte mais ne se lettre pas. Le lettrage
+                s'active compte par compte dans le plan comptable.
+            </p>
 
             <InputError :message="erreur" />
 
@@ -182,15 +238,32 @@ const sens = (v: number) =>
                 v-if="lignes.length === 0"
                 class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground"
             >
-                Tout est lettré sur ce compte.
+                {{
+                    filtres.etat === 'non' && compte?.lettrable
+                        ? 'Tout est lettré sur ce compte.'
+                        : 'Aucun mouvement à afficher.'
+                }}
             </p>
 
-            <ul v-else class="divide-y rounded-xl border">
-                <li v-for="l in lignes" :key="l.id">
-                    <div
+            <div v-else class="rounded-xl border">
+                <div
+                    class="hidden grid-cols-[1.25rem_5.5rem_minmax(0,1fr)_7rem_7rem_8rem_2.25rem] gap-3 rounded-t-xl border-b bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground md:grid"
+                >
+                    <span></span>
+                    <span>Date</span>
+                    <span>Pièce et libellé</span>
+                    <span class="text-right">Débit</span>
+                    <span class="text-right">Crédit</span>
+                    <span class="text-right">Solde</span>
+                    <span></span>
+                </div>
+                <ul class="divide-y">
+                    <li
+                        v-for="(l, i) in lignes"
+                        :key="l.id"
                         :class="
                             cn(
-                                'flex items-center gap-3 p-3',
+                                'grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-3 p-3 md:grid-cols-[1.25rem_5.5rem_minmax(0,1fr)_7rem_7rem_8rem_2.25rem] md:py-2',
                                 !l.lettrage && peutLettrer && 'cursor-pointer',
                                 selection.includes(l.id) && 'bg-primary/5',
                             )
@@ -198,34 +271,45 @@ const sens = (v: number) =>
                         @click="basculer(l)"
                     >
                         <input
-                            v-if="!l.lettrage"
+                            v-if="!l.lettrage && peutLettrer"
                             type="checkbox"
-                            class="size-5 shrink-0"
+                            class="size-5 shrink-0 md:size-4"
                             :checked="selection.includes(l.id)"
-                            :disabled="!peutLettrer"
                             :aria-label="`Sélectionner ${l.libelle}`"
                             @click.stop="basculer(l)"
                         />
                         <span
                             v-else
-                            class="w-5 shrink-0 text-center font-mono text-xs font-semibold"
+                            class="text-center font-mono text-xs font-semibold"
                         >
                             {{ l.lettrage }}
                         </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm">
-                                {{ l.libelle }}
-                            </p>
-                            <p class="text-xs text-muted-foreground">
-                                {{ formatDate(l.date) }} · {{ l.numero
-                                }}{{ l.reference ? ` · ${l.reference}` : ''
+                        <span
+                            class="text-sm text-muted-foreground tabular-nums max-md:hidden"
+                        >
+                            {{ formatDate(l.date) }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate text-sm">{{ l.libelle }}</p>
+                            <p class="truncate text-xs text-muted-foreground">
+                                <span class="md:hidden">
+                                    {{ formatDate(l.date) }} ·
+                                </span>
+                                <Link
+                                    :href="ecriture(l.ecriture_id)"
+                                    class="underline-offset-4 hover:underline"
+                                    @click.stop
+                                >
+                                    {{ l.numero }}
+                                </Link>
+                                {{ l.reference ? ` · ${l.reference}` : ''
                                 }}{{ l.tiers ? ` · ${l.tiers}` : '' }}
                             </p>
                         </div>
                         <span
                             :class="
                                 cn(
-                                    'shrink-0 tabular-nums',
+                                    'shrink-0 text-right tabular-nums md:hidden',
                                     l.montant < 0 &&
                                         'text-emerald-700 dark:text-emerald-400',
                                 )
@@ -233,18 +317,37 @@ const sens = (v: number) =>
                         >
                             {{ sens(l.montant) }}
                         </span>
-                        <Button
-                            v-if="l.lettrage && peutLettrer"
-                            variant="ghost"
-                            size="sm"
-                            :aria-label="`Délettrer ${l.lettrage}`"
-                            @click.stop="delettrer(l.lettrage)"
+                        <span class="text-right tabular-nums max-md:hidden">
+                            {{ l.debit ? formatMontant(l.debit) : '' }}
+                        </span>
+                        <span class="text-right tabular-nums max-md:hidden">
+                            {{ l.credit ? formatMontant(l.credit) : '' }}
+                        </span>
+                        <span
+                            class="text-right text-sm text-muted-foreground tabular-nums max-md:hidden"
                         >
-                            <Unlink />
-                        </Button>
-                    </div>
-                </li>
-            </ul>
+                            {{ sens(progressif[i] / 100) }}
+                        </span>
+                        <span class="max-md:hidden">
+                            <Button
+                                v-if="l.lettrage && peutLettrer"
+                                variant="ghost"
+                                size="sm"
+                                :aria-label="`Délettrer ${l.lettrage}`"
+                                @click.stop="delettrer(l.lettrage)"
+                            >
+                                <Unlink />
+                            </Button>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+
+            <p v-if="tronque" class="text-sm text-muted-foreground">
+                Seules les {{ lignes.length }} premières lignes sont affichées ;
+                les totaux portent sur l'ensemble. Filtrez par tiers ou par état
+                pour réduire la liste.
+            </p>
         </template>
     </div>
 

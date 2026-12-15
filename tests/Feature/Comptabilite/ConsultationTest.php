@@ -159,6 +159,32 @@ class ConsultationTest extends TestCase
         $this->assertNull($facture->fresh()->lettrage);
     }
 
+    public function test_interroger_un_compte_non_lettrable(): void
+    {
+        $facture = $this->ligne('4111', '2026-02-10');
+        $reglement = $this->ligne('4111', '2026-03-05');
+        $this->actingAs($this->user)->post(route('lettrage.store'), ['lignes' => [$facture->id, $reglement->id]]);
+
+        // La caisse se consulte, avec ses totaux, mais ne se lettre pas.
+        $this->actingAs($this->user)->get(route('lettrage.index', ['compte' => $this->compte('5711')]))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('compte.numero', '5711')
+                ->where('compte.lettrable', false)
+                ->where('peutLettrer', false)
+                ->where('tronque', false)
+                ->where('totaux.debit', fn ($debit) => $debit > 0)
+                ->has('lignes.0.debit')
+                ->has('lignes.0.credit'));
+
+        // Les trois vues d'un compte lettré.
+        $vue = fn (?string $etat) => $this->actingAs($this->user)
+            ->get(route('lettrage.index', array_filter(['compte' => $this->compte('4111'), 'etat' => $etat])));
+
+        $vue(null)->assertInertia(fn ($page) => $page->has('lignes', 0)->where('filtres.etat', 'non')->where('peutLettrer', true));
+        $vue('toutes')->assertInertia(fn ($page) => $page->has('lignes', 2)->where('totaux.debit', 119000)->where('totaux.credit', 119000));
+        $vue('lettrees')->assertInertia(fn ($page) => $page->has('lignes', 2)->where('lignes.0.lettrage', 'AA'));
+    }
+
     public function test_un_lettrage_desequilibre_ou_sur_brouillard_est_refuse(): void
     {
         $this->ecriture('CA', '2026-04-05', [['5711', 50000, 0], ['4111', 0, 50000, true]]);
