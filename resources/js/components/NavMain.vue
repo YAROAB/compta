@@ -43,8 +43,8 @@ function contientPageCourante(groupe: NavGroup): boolean {
     return groupe.items.some(estActif);
 }
 
-// Seul le groupe de la page courante est déplié au départ ; les choix de
-// l'utilisateur sont ensuite conservés d'une page à l'autre.
+// Les groupes sont dépliés au départ ; un groupe replié par l'utilisateur
+// le reste d'une page à l'autre, sauf s'il contient la page où l'on arrive.
 watch(
     currentUrl,
     () => {
@@ -64,7 +64,7 @@ function estOuvert(groupe: NavGroup): boolean {
         return true;
     }
 
-    return ouverts[groupe.title] ?? false;
+    return ouverts[groupe.title] ?? true;
 }
 </script>
 
@@ -74,7 +74,7 @@ const ouverts = reactive<Record<string, boolean>>({});
 </script>
 
 <template>
-    <SidebarGroup v-if="items?.length" class="px-2 py-0">
+    <SidebarGroup v-if="items?.length" class="px-2 pt-0 pb-2">
         <SidebarMenu>
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <SidebarMenuButton
@@ -98,10 +98,10 @@ const ouverts = reactive<Record<string, boolean>>({});
         class="group/collapsible"
         @update:open="(valeur: boolean) => (ouverts[groupe.title] = valeur)"
     >
-        <SidebarGroup class="px-2 py-0">
+        <SidebarGroup class="px-2 pt-0 pb-2">
             <SidebarGroupLabel as-child>
                 <CollapsibleTrigger
-                    class="w-full cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    class="w-full cursor-pointer px-3 hover:text-sidebar-foreground"
                 >
                     {{ groupe.title }}
                     <ChevronRight
