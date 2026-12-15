@@ -2,7 +2,7 @@
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { router, useForm } from '@inertiajs/vue3';
 import { Lightbulb, Plus, Scale, Trash2, TriangleAlert, X } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import CompteSelect from '@/components/CompteSelect.vue';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
@@ -391,6 +391,123 @@ function erreurLigne(index: number, champ: string) {
     return erreurs.value[`lignes.${index}.${champ}`];
 }
 
+/* ---------- Saisie au clavier, en grille ---------- */
+
+const formulaire = ref<HTMLFormElement | null>(null);
+
+const sansMontant = (ligne: LigneSaisie) =>
+    ligne.debit.trim() === '' && ligne.credit.trim() === '';
+
+/**
+ * Montant qui équilibrerait l'écriture, proposé en filigrane dans les
+ * lignes sans montant : Entrée l'accepte.
+ */
+function solde(ligne: LigneSaisie, sens: 'debit' | 'credit') {
+    if (!sansMontant(ligne) || ecart.value === 0) {
+        return null;
+    }
+
+    return (ecart.value > 0 ? 'credit' : 'debit') === sens
+        ? Math.abs(ecart.value)
+        : null;
+}
+
+function viser(cible: Element | null | undefined) {
+    if (cible instanceof HTMLElement) {
+        cible.focus();
+
+        if (cible instanceof HTMLInputElement) {
+            cible.select();
+        }
+    }
+}
+
+function champ(nom: string, index: number) {
+    return formulaire.value?.querySelector(`#${nom}-${index}`);
+}
+
+/** Après un montant : ligne suivante, nouvelle ligne, ou enregistrement. */
+async function apresMontant(index: number) {
+    if (index < form.lignes.length - 1) {
+        viser(champ('compte', index + 1));
+
+        return;
+    }
+
+    if (equilibree.value) {
+        // Le bouton n'est activé qu'une fois l'écran mis à jour.
+        await nextTick();
+        viser(formulaire.value?.querySelector('[data-enregistrer]'));
+
+        return;
+    }
+
+    ajouterLigne();
+    await nextTick();
+    viser(champ('compte', index + 1));
+}
+
+/**
+ * Entrée passe au champ suivant, comme dans une grille de saisie ;
+ * Ctrl+Entrée enregistre.
+ */
+function clavier(evenement: KeyboardEvent) {
+    if (evenement.key !== 'Enter') {
+        return;
+    }
+
+    if (evenement.ctrlKey || evenement.metaKey) {
+        evenement.preventDefault();
+
+        if (equilibree.value && !form.processing) {
+            enregistrer(props.creation ? 'nouvelle' : '');
+        }
+
+        return;
+    }
+
+    const cible = evenement.target as HTMLElement;
+
+    if (cible.dataset.saisie === undefined) {
+        return;
+    }
+
+    evenement.preventDefault();
+
+    const sens = cible.dataset.saisie;
+    const index = Number(cible.dataset.ligne);
+    const ligne = form.lignes[index];
+
+    if (ligne && (sens === 'debit' || sens === 'credit')) {
+        const propose = solde(ligne, sens);
+
+        if (propose) {
+            ligne[sens] = versSaisie(propose);
+        }
+
+        if (sens === 'debit' && ligne.debit.trim() === '') {
+            viser(champ('credit', index));
+        } else {
+            void apresMontant(index);
+        }
+
+        return;
+    }
+
+    const champs = [
+        ...(formulaire.value?.querySelectorAll('[data-saisie]') ?? []),
+    ];
+
+    viser(champs[champs.indexOf(cible) + 1]);
+}
+
+// Sur ordinateur, la saisie commence sans la souris.
+onMounted(() => {
+    if (props.creation && window.matchMedia('(min-width: 768px)').matches) {
+        viser(formulaire.value?.querySelector('#reference'));
+    }
+});
+
 /* ---------- Abandon ---------- */
 
 const abandon = ref(false);
@@ -426,12 +543,18 @@ function enregistrer(apres = '') {
 </script>
 
 <template>
-    <form class="grid gap-6 pb-40 md:pb-28" @submit.prevent="enregistrer()">
+    <form
+        ref="formulaire"
+        class="grid gap-6 pb-40 md:pb-28"
+        @submit.prevent="enregistrer()"
+        @keydown="clavier"
+    >
         <section class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
                 <Label for="journal">Journal</Label>
                 <NativeSelect
                     id="journal"
+                    data-saisie
                     v-model="journal"
                     :options="optionsJournaux"
                     placeholder="Choisir un journal"
@@ -440,13 +563,20 @@ function enregistrer(apres = '') {
             </div>
             <div class="grid gap-2">
                 <Label for="date">Date</Label>
-                <Input id="date" v-model="form.date" type="date" required />
+                <Input
+                    id="date"
+                    v-model="form.date"
+                    type="date"
+                    required
+                    data-saisie
+                />
                 <InputError :message="form.errors.date" />
             </div>
             <div class="grid gap-2">
                 <Label for="reference">N° de pièce justificative</Label>
                 <Input
                     id="reference"
+                    data-saisie
                     v-model="form.reference"
                     placeholder="Facture, reçu, chèque…"
                     maxlength="50"
@@ -457,6 +587,7 @@ function enregistrer(apres = '') {
                 <Label for="libelle">Libellé</Label>
                 <Input
                     id="libelle"
+                    data-saisie
                     v-model="form.libelle"
                     placeholder="Ex. Vente comptant boutique"
                     maxlength="255"
@@ -482,173 +613,219 @@ function enregistrer(apres = '') {
                 </span>
             </div>
 
-            <div
-                v-for="(ligne, i) in form.lignes"
-                :key="i"
-                class="grid gap-3 rounded-xl border p-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_8rem_8rem_auto] md:items-start md:gap-2 md:p-2"
-            >
-                <div class="grid gap-1">
-                    <Label :for="`compte-${i}`" class="md:sr-only">
-                        Compte
-                    </Label>
-                    <CompteSelect
-                        :id="`compte-${i}`"
-                        :model-value="ligne.compte_id"
-                        :comptes="comptes"
-                        :invalide="!!erreurLigne(i, 'compte_id')"
-                        :suggeres="comptesSuggeres(ligne)"
-                        @update:model-value="(c) => changerCompte(ligne, c)"
-                    />
-                    <p
-                        v-if="ligne.taxe_id"
-                        class="flex items-center gap-2 text-xs text-muted-foreground"
-                    >
-                        {{ taxeParId(ligne.taxe_id)?.libelle ?? 'TVA' }} · base
-                        {{ ligne.base_taxe }}
-                        <button
-                            type="button"
-                            class="underline"
-                            @click="detacherTva(ligne)"
-                        >
-                            détacher
-                        </button>
-                    </p>
-                    <InputError :message="erreurLigne(i, 'compte_id')" />
-                    <InputError :message="erreurLigne(i, 'taxe_id')" />
-                </div>
-
-                <div class="grid gap-1">
-                    <Label :for="`tiers-${i}`" class="md:sr-only">
-                        {{ optionsTiers(ligne).length ? 'Tiers' : 'Libellé' }}
-                    </Label>
-                    <NativeSelect
-                        v-if="optionsTiers(ligne).length"
-                        :id="`tiers-${i}`"
-                        :model-value="
-                            ligne.tiers_id ? String(ligne.tiers_id) : ''
-                        "
-                        :options="optionsTiers(ligne)"
-                        placeholder="Tiers (facultatif)"
-                        @update:model-value="(v) => choisirTiers(ligne, v)"
-                    />
-                    <Input
-                        v-else
-                        :id="`tiers-${i}`"
-                        v-model="ligne.libelle"
-                        :placeholder="form.libelle || 'Libellé de la ligne'"
-                        maxlength="255"
-                    />
-                    <InputError :message="erreurLigne(i, 'tiers_id')" />
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 md:contents">
-                    <div class="grid gap-1">
-                        <Label :for="`debit-${i}`" class="md:sr-only">
-                            Débit
-                        </Label>
-                        <Input
-                            :id="`debit-${i}`"
-                            :model-value="ligne.debit"
-                            inputmode="decimal"
-                            placeholder="Débit"
-                            :class="
-                                cn(
-                                    'text-right tabular-nums',
-                                    !montantValide(ligne.debit) &&
-                                        'border-destructive',
-                                )
-                            "
-                            @update:model-value="
-                                (v) => saisirMontant(ligne, 'debit', String(v))
-                            "
-                        />
-                    </div>
-                    <div class="grid gap-1">
-                        <Label :for="`credit-${i}`" class="md:sr-only">
-                            Crédit
-                        </Label>
-                        <Input
-                            :id="`credit-${i}`"
-                            :model-value="ligne.credit"
-                            inputmode="decimal"
-                            placeholder="Crédit"
-                            :class="
-                                cn(
-                                    'text-right tabular-nums',
-                                    !montantValide(ligne.credit) &&
-                                        'border-destructive',
-                                )
-                            "
-                            @update:model-value="
-                                (v) => saisirMontant(ligne, 'credit', String(v))
-                            "
-                        />
-                    </div>
-                    <InputError
-                        class="col-span-2 md:col-span-1"
-                        :message="erreurLigne(i, 'debit')"
-                    />
-                </div>
-
+            <div class="grid gap-3 md:gap-0 md:rounded-xl md:border">
                 <div
-                    v-if="optionsImputation.length"
-                    class="grid gap-1 md:col-span-4 md:col-start-1 md:row-start-2"
+                    class="hidden gap-2 rounded-t-xl border-b bg-muted/50 px-2 py-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,1.2fr)_8rem_8rem_9.5rem]"
                 >
-                    <Label :for="`projet-${i}`" class="sr-only">Projet</Label>
-                    <NativeSelect
-                        :id="`projet-${i}`"
-                        :model-value="imputation(ligne)"
-                        :options="optionsImputation"
-                        placeholder="Projet / ligne budgétaire (facultatif)"
-                        class="h-8 text-sm"
-                        @update:model-value="(v) => imputer(ligne, v)"
-                    />
-                    <InputError :message="erreurLigne(i, 'projet_id')" />
+                    <span class="text-center">N°</span>
+                    <span class="px-3">Compte</span>
+                    <span class="px-3">Tiers ou libellé</span>
+                    <span class="px-3 text-right">Débit</span>
+                    <span class="px-3 text-right">Crédit</span>
+                    <span></span>
                 </div>
-
-                <div class="flex items-center justify-end gap-1">
-                    <NativeSelect
-                        v-if="soumisATva(ligne)"
-                        model-value=""
-                        :options="optionsTaxes"
-                        placeholder="+ TVA"
-                        class="h-8 w-28 text-sm"
-                        :aria-label="`Ajouter la TVA à la ligne ${i + 1}`"
-                        @update:model-value="(v) => ajouterTva(i, v)"
-                    />
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        class="justify-self-end text-muted-foreground"
-                        :aria-label="`Retirer la ligne ${i + 1}`"
-                        @click="retirerLigne(i)"
-                    >
-                        <Trash2 /><span class="md:sr-only">Retirer</span>
-                    </Button>
-                </div>
-
-                <ul
-                    v-if="avertissementsLigne(i).length"
-                    class="grid gap-1 md:col-span-full"
+                <div
+                    v-for="(ligne, i) in form.lignes"
+                    :key="i"
+                    class="grid gap-3 rounded-xl border p-3 md:grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,1.2fr)_8rem_8rem_9.5rem] md:items-start md:gap-2 md:rounded-none md:border-0 md:border-b md:p-2 md:last:border-b-0"
                 >
-                    <li
-                        v-for="a in avertissementsLigne(i)"
-                        :key="a.message"
-                        class="flex flex-wrap items-start gap-x-2 gap-y-1 text-sm text-amber-700 dark:text-amber-400"
+                    <span
+                        class="hidden pt-2 text-center text-xs text-muted-foreground tabular-nums md:block"
                     >
-                        <TriangleAlert class="mt-0.5 size-4 shrink-0" />
-                        <span class="min-w-0 flex-1">{{ a.message }}</span>
-                        <button
-                            v-if="a.correction"
-                            type="button"
-                            class="font-medium underline underline-offset-4"
-                            @click="a.correction.appliquer(form.lignes)"
+                        {{ i + 1 }}
+                    </span>
+                    <div class="grid gap-1">
+                        <Label :for="`compte-${i}`" class="md:sr-only">
+                            Compte
+                        </Label>
+                        <CompteSelect
+                            :id="`compte-${i}`"
+                            :model-value="ligne.compte_id"
+                            :comptes="comptes"
+                            :invalide="!!erreurLigne(i, 'compte_id')"
+                            :suggeres="comptesSuggeres(ligne)"
+                            @update:model-value="(c) => changerCompte(ligne, c)"
+                        />
+                        <p
+                            v-if="ligne.taxe_id"
+                            class="flex items-center gap-2 text-xs text-muted-foreground"
                         >
-                            {{ a.correction.libelle }}
-                        </button>
-                    </li>
-                </ul>
+                            {{ taxeParId(ligne.taxe_id)?.libelle ?? 'TVA' }} ·
+                            base
+                            {{ ligne.base_taxe }}
+                            <button
+                                type="button"
+                                class="underline"
+                                @click="detacherTva(ligne)"
+                            >
+                                détacher
+                            </button>
+                        </p>
+                        <InputError :message="erreurLigne(i, 'compte_id')" />
+                        <InputError :message="erreurLigne(i, 'taxe_id')" />
+                    </div>
+
+                    <div class="grid gap-1">
+                        <Label :for="`tiers-${i}`" class="md:sr-only">
+                            {{
+                                optionsTiers(ligne).length ? 'Tiers' : 'Libellé'
+                            }}
+                        </Label>
+                        <NativeSelect
+                            v-if="optionsTiers(ligne).length"
+                            :id="`tiers-${i}`"
+                            data-saisie
+                            :model-value="
+                                ligne.tiers_id ? String(ligne.tiers_id) : ''
+                            "
+                            :options="optionsTiers(ligne)"
+                            placeholder="Tiers (facultatif)"
+                            @update:model-value="(v) => choisirTiers(ligne, v)"
+                        />
+                        <Input
+                            v-else
+                            :id="`tiers-${i}`"
+                            v-model="ligne.libelle"
+                            data-saisie
+                            :placeholder="form.libelle || 'Libellé de la ligne'"
+                            maxlength="255"
+                        />
+                        <InputError :message="erreurLigne(i, 'tiers_id')" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 md:contents">
+                        <div class="grid gap-1">
+                            <Label :for="`debit-${i}`" class="md:sr-only">
+                                Débit
+                            </Label>
+                            <Input
+                                :id="`debit-${i}`"
+                                :model-value="ligne.debit"
+                                inputmode="decimal"
+                                data-saisie="debit"
+                                :data-ligne="i"
+                                :placeholder="
+                                    solde(ligne, 'debit')
+                                        ? formatMontant(
+                                              solde(ligne, 'debit')! / 100,
+                                          )
+                                        : 'Débit'
+                                "
+                                :class="
+                                    cn(
+                                        'text-right tabular-nums',
+                                        !montantValide(ligne.debit) &&
+                                            'border-destructive',
+                                    )
+                                "
+                                @update:model-value="
+                                    (v) =>
+                                        saisirMontant(ligne, 'debit', String(v))
+                                "
+                            />
+                        </div>
+                        <div class="grid gap-1">
+                            <Label :for="`credit-${i}`" class="md:sr-only">
+                                Crédit
+                            </Label>
+                            <Input
+                                :id="`credit-${i}`"
+                                :model-value="ligne.credit"
+                                inputmode="decimal"
+                                data-saisie="credit"
+                                :data-ligne="i"
+                                :placeholder="
+                                    solde(ligne, 'credit')
+                                        ? formatMontant(
+                                              solde(ligne, 'credit')! / 100,
+                                          )
+                                        : 'Crédit'
+                                "
+                                :class="
+                                    cn(
+                                        'text-right tabular-nums',
+                                        !montantValide(ligne.credit) &&
+                                            'border-destructive',
+                                    )
+                                "
+                                @update:model-value="
+                                    (v) =>
+                                        saisirMontant(
+                                            ligne,
+                                            'credit',
+                                            String(v),
+                                        )
+                                "
+                            />
+                        </div>
+                        <InputError
+                            class="col-span-2 md:col-span-1"
+                            :message="erreurLigne(i, 'debit')"
+                        />
+                    </div>
+
+                    <div
+                        v-if="optionsImputation.length"
+                        class="grid gap-1 md:col-span-4 md:col-start-2 md:row-start-2"
+                    >
+                        <Label :for="`projet-${i}`" class="sr-only"
+                            >Projet</Label
+                        >
+                        <NativeSelect
+                            :id="`projet-${i}`"
+                            :model-value="imputation(ligne)"
+                            :options="optionsImputation"
+                            placeholder="Projet / ligne budgétaire (facultatif)"
+                            class="h-8 text-sm"
+                            @update:model-value="(v) => imputer(ligne, v)"
+                        />
+                        <InputError :message="erreurLigne(i, 'projet_id')" />
+                    </div>
+
+                    <div class="flex items-center justify-end gap-1">
+                        <NativeSelect
+                            v-if="soumisATva(ligne)"
+                            model-value=""
+                            :options="optionsTaxes"
+                            placeholder="+ TVA"
+                            class="h-8 w-28 text-sm"
+                            :aria-label="`Ajouter la TVA à la ligne ${i + 1}`"
+                            @update:model-value="(v) => ajouterTva(i, v)"
+                        />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            class="justify-self-end text-muted-foreground"
+                            :aria-label="`Retirer la ligne ${i + 1}`"
+                            @click="retirerLigne(i)"
+                        >
+                            <Trash2 /><span class="md:sr-only">Retirer</span>
+                        </Button>
+                    </div>
+
+                    <ul
+                        v-if="avertissementsLigne(i).length"
+                        class="grid gap-1 md:col-span-5 md:col-start-2"
+                    >
+                        <li
+                            v-for="a in avertissementsLigne(i)"
+                            :key="a.message"
+                            class="flex flex-wrap items-start gap-x-2 gap-y-1 text-sm text-amber-700 dark:text-amber-400"
+                        >
+                            <TriangleAlert class="mt-0.5 size-4 shrink-0" />
+                            <span class="min-w-0 flex-1">{{ a.message }}</span>
+                            <button
+                                v-if="a.correction"
+                                type="button"
+                                class="font-medium underline underline-offset-4"
+                                @click="a.correction.appliquer(form.lignes)"
+                            >
+                                {{ a.correction.libelle }}
+                            </button>
+                        </li>
+                    </ul>
+                </div>
             </div>
 
             <ul v-if="avertissementsGeneraux.length" class="grid gap-1">
@@ -685,6 +862,17 @@ function enregistrer(apres = '') {
                     <Scale />Équilibrer
                 </Button>
             </div>
+
+            <p class="hidden text-xs text-muted-foreground md:block">
+                <kbd class="rounded border bg-muted px-1 font-sans">Entrée</kbd>
+                passe au champ suivant et accepte le montant proposé en gris ·
+                <kbd class="rounded border bg-muted px-1 font-sans"
+                    >Ctrl + Entrée</kbd
+                >
+                enregistre{{
+                    creation ? ' et ouvre une nouvelle écriture' : ''
+                }}
+            </p>
         </section>
 
         <div
@@ -736,6 +924,7 @@ function enregistrer(apres = '') {
                     </Button>
                     <Button
                         type="submit"
+                        :data-enregistrer="creation ? undefined : ''"
                         class="flex-1"
                         :disabled="form.processing || !equilibree"
                     >
@@ -745,6 +934,7 @@ function enregistrer(apres = '') {
                         v-if="creation"
                         type="button"
                         variant="secondary"
+                        data-enregistrer
                         class="flex-1"
                         :disabled="form.processing || !equilibree"
                         @click="enregistrer('nouvelle')"

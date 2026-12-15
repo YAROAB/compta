@@ -45,6 +45,9 @@ const affichage = (c: { numero: string; libelle: string } | null) =>
 const saisie = ref(affichage(selection.value));
 const ouvert = ref(false);
 const actif = ref(0);
+// Entrée ne choisit un compte que si l'on a cherché ou parcouru la liste :
+// traverser un champ vide au clavier ne doit rien sélectionner.
+const cherche = ref(false);
 
 watch(selection, (c) => {
     if (!ouvert.value) {
@@ -97,6 +100,7 @@ watch(resultats, () => (actif.value = 0));
 
 function ouvrir(evenement: FocusEvent) {
     ouvert.value = true;
+    cherche.value = false;
     (evenement.target as HTMLInputElement).select();
 }
 
@@ -116,6 +120,10 @@ function clavier(evenement: KeyboardEvent) {
         ouvert.value = true;
     }
 
+    if (evenement.key.startsWith('Arrow')) {
+        cherche.value = true;
+    }
+
     if (evenement.key === 'ArrowDown') {
         actif.value = Math.min(actif.value + 1, resultats.value.length - 1);
         evenement.preventDefault();
@@ -125,7 +133,7 @@ function clavier(evenement: KeyboardEvent) {
     } else if (evenement.key === 'Enter') {
         const compte = resultats.value[actif.value];
 
-        if (compte) {
+        if (compte && cherche.value) {
             evenement.preventDefault();
             choisir(compte.id);
         }
@@ -142,6 +150,7 @@ function clavier(evenement: KeyboardEvent) {
             v-model="saisie"
             type="text"
             role="combobox"
+            data-saisie
             autocomplete="off"
             enterkeyhint="next"
             placeholder="Compte : numéro ou libellé"
@@ -155,6 +164,7 @@ function clavier(evenement: KeyboardEvent) {
                 )
             "
             @focus="ouvrir"
+            @input="cherche = true"
             @blur="fermer"
             @keydown="clavier"
         />
