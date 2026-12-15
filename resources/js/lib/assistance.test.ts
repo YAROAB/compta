@@ -194,6 +194,62 @@ describe('TVA saisie à la main', () => {
     });
 });
 
+describe('cohérence d’une facture', () => {
+    // La vente mal saisie : produit au TTC, client au hors taxe, TVA
+    // récupérable au débit.
+    const venteFausse = () => [
+        ligne(4, '', '119000'),
+        ligne(5, '100000', '', { tiers_id: 1 }),
+        ligne(2, '19000', '', { taxe_id: 1, base_taxe: '100000' }),
+    ];
+
+    it('se corrige pas à pas dans un journal de ventes', () => {
+        const c = contexte('ventes', venteFausse());
+        let avertissements = controler(c);
+        const messages = avertissements.map((a) => a.message).join(' | ');
+
+        expect(messages).toContain('TVA récupérable des achats');
+        expect(messages).toContain('Hors taxe et TTC inversés');
+        // La TVA n'est expliquée qu'une fois.
+        expect(avertissements.filter((a) => a.ligne === 2)).toHaveLength(1);
+
+        // Trois corrections au plus : compte de TVA, côté, montants.
+        for (let passe = 0; passe < 3; passe++) {
+            avertissements = controler(c);
+            avertissements
+                .find((a) => a.correction)
+                ?.correction?.appliquer(c.lignes);
+        }
+
+        expect(controler(c)).toEqual([]);
+        expect(c.lignes[0]).toMatchObject({ debit: '', credit: '100000' });
+        expect(c.lignes[1]).toMatchObject({ debit: '119000', credit: '' });
+        expect(c.lignes[2]).toMatchObject({
+            compte_id: 6,
+            debit: '',
+            credit: '19000',
+        });
+    });
+
+    it('se détecte aussi dans un journal d’opérations diverses', () => {
+        const c = contexte('operations_diverses', venteFausse());
+        const messages = controler(c).map((a) => a.message);
+
+        expect(messages).toHaveLength(3);
+        expect(messages[1]).toContain('du même côté que le montant hors taxe');
+    });
+
+    it('accepte une facture d’achat avec TVA liée', () => {
+        const c = contexte('achats', [
+            ligne(1, '100000', '', { cle: 'l1' }),
+            ligne(2, '19000', '', { cle: 'l2', source: 'l1', taxe_id: 1 }),
+            ligne(3, '', '119000', { tiers_id: 1 }),
+        ]);
+
+        expect(controler(c)).toEqual([]);
+    });
+});
+
 describe('tiers', () => {
     const tiers: TiersSaisie[] = [
         { id: 9, code: 'F001', nom: 'Sahel Fournitures', compte_id: 3 },

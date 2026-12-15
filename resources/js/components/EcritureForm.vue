@@ -156,6 +156,8 @@ function changerCompte(ligne: LigneSaisie, compte: number | null) {
     ) {
         ligne.tiers_id = null;
     }
+
+    form.lignes.filter((l) => l.source === ligne.cle).forEach(synchroniserTva);
 }
 
 const totalDebit = computed(() =>
@@ -240,10 +242,26 @@ function synchroniserTva(tva: LigneSaisie) {
         return;
     }
 
+    // La ligne d'origine n'est plus un montant hors taxe (compte changé
+    // pour un tiers, par exemple) : la TVA redevient une ligne libre.
+    if (
+        !['2', '6', '7'].includes(
+            (numeroParId.value.get(ht.compte_id ?? 0) ?? '')[0] ?? '',
+        )
+    ) {
+        tva.source = null;
+
+        return;
+    }
+
     const auCredit = ht.credit.trim() !== '';
     const base = enCentimes(auCredit ? ht.credit : ht.debit);
     const montant = versSaisie(calculerTva(base, taxe.taux));
-    const compte = auCredit
+    // Le journal dit s'il s'agit d'un achat ou d'une vente (un avoir met la
+    // TVA de l'autre côté sans changer de compte) ; sinon, le côté décide.
+    const type = journalParId(form.journal_id)?.type;
+    const collectee = type === 'ventes' || (type !== 'achats' && auCredit);
+    const compte = collectee
         ? taxe.compte_collecte_id
         : taxe.compte_deductible_id;
 
