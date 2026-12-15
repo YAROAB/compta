@@ -41,12 +41,17 @@ class EcritureController extends Controller
         $journal = (int) $request->query('journal') ?: null;
         $statut = StatutPiece::tryFrom((string) $request->query('statut'));
         $recherche = trim((string) $request->query('q', ''));
+        // Mois ouvert depuis les journaux de saisie : « 2026-03 ».
+        $mois = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('mois')) === 1
+            ? Carbon::createFromFormat('!Y-m', (string) $request->query('mois'))
+            : null;
 
         $ecritures = $organisation->ecritures()
             ->with('journal:id,code')
             ->where('exercice_id', $exercice?->id)
             ->when($journal, fn ($q) => $q->where('journal_id', $journal))
             ->when($statut, fn ($q) => $q->where('statut', $statut))
+            ->when($mois, fn ($q) => $q->whereBetween('date', [$mois->toDateString(), $mois->copy()->endOfMonth()->toDateString()]))
             ->when($recherche !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('libelle', 'ilike', '%'.$recherche.'%')
                 ->orWhere('reference', 'ilike', $recherche.'%')))
@@ -74,6 +79,7 @@ class EcritureController extends Controller
                 'exercice' => $exercice?->id,
                 'journal' => $journal,
                 'statut' => $statut?->value,
+                'mois' => $mois?->format('Y-m'),
                 'q' => $recherche,
             ],
             'nombreBrouillard' => $organisation->ecritures()->where('statut', StatutPiece::Brouillard)->count(),

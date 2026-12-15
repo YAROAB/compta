@@ -10,6 +10,11 @@ export const aides = {
             "Une vue d'ensemble de la santé de l'organisation : ce qu'elle a gagné, dépensé et ce qu'elle possède en trésorerie. On y repère une anomalie avant d'aller chercher le détail.",
         source: 'Tout est calculé à partir des écritures comptables. Rien ne se saisit ici.',
     },
+    'journaux-saisie': {
+        principe:
+            "Chaque opération s'enregistre dans un journal (achats, ventes, banque, caisse, opérations diverses) et dans un mois. Ce tableau croise les deux : il montre où en est la saisie et sert de porte d'entrée, comme dans la plupart des logiciels comptables.",
+        source: "Le nombre d'écritures saisies dans chaque journal pour chaque mois de l'exercice, brouillard compris. Le cadenas signale un mois verrouillé dans la gestion des exercices.",
+    },
     ecritures: {
         principe:
             "Une écriture traduit un événement (achat, vente, paiement) en comptabilité. Elle a au moins deux lignes et le total des débits égale toujours le total des crédits : c'est la partie double. Tant qu'elle est au brouillard, elle se corrige ; une fois validée, elle est définitive et ne se corrige que par contre-passation.",
