@@ -7,6 +7,7 @@ import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { index, modele } from '@/routes/imports';
@@ -24,6 +25,7 @@ type TypeImport = {
     description: string;
     colonnes: string[];
     demandeExercice: boolean;
+    demandeDate: boolean;
     autorise: boolean;
 };
 
@@ -70,10 +72,16 @@ const choisi = computed(() => props.types.find((t) => t.value === type.value));
                     </li>
                     <li>
                         <strong class="text-foreground">
-                            Balance d'ouverture ou écritures
+                            Balance ou écritures
                         </strong>
-                        : la balance pour repartir d'un solde, les écritures
-                        pour reprendre l'historique.
+                        : la balance d'ouverture pour démarrer au premier jour
+                        de l'exercice, la balance générale à une date pour
+                        démarrer en cours d'année, les écritures pour reprendre
+                        tout l'historique.
+                    </li>
+                    <li>
+                        <strong class="text-foreground">Immobilisations</strong>
+                        : le registre, pour continuer les amortissements.
                     </li>
                 </ol>
                 <p>
@@ -87,7 +95,7 @@ const choisi = computed(() => props.types.find((t) => t.value === type.value));
         </details>
 
         <div
-            class="grid gap-2"
+            class="grid gap-2 sm:grid-cols-2"
             role="radiogroup"
             aria-label="Données à importer"
         >
@@ -148,6 +156,23 @@ const choisi = computed(() => props.types.find((t) => t.value === type.value));
                     Les soldes sont repris au premier jour de l'exercice.
                 </p>
                 <InputError :message="errors.exercice_id" />
+            </div>
+
+            <div v-if="choisi.demandeDate" class="grid gap-2">
+                <Label for="date">Date d'arrêté de la balance</Label>
+                <Input
+                    id="date"
+                    name="date"
+                    type="date"
+                    required
+                    class="sm:w-56"
+                />
+                <p class="text-xs text-muted-foreground">
+                    Dernier jour couvert par la balance, par exemple le 30/06.
+                    L'écriture de reprise est passée à cette date ; vous
+                    saisissez ensuite à partir du lendemain.
+                </p>
+                <InputError :message="errors.date" />
             </div>
 
             <div class="grid gap-2">

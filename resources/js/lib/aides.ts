@@ -143,7 +143,7 @@ export const aides = {
     imports: {
         principe:
             "Reprendre des données existantes évite de tout ressaisir quand on change d'outil. Un aperçu permet de contrôler le fichier avant tout enregistrement.",
-        source: 'Votre fichier Excel ou CSV, ou le fichier des écritures comptables (FEC) exporté par un autre logiciel.',
+        source: 'Votre fichier Excel ou CSV exporté par un autre logiciel : plan, tiers, balance, écritures (FEC compris) ou registre des immobilisations.',
     },
     organisations: {
         principe:

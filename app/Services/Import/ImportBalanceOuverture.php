@@ -6,8 +6,10 @@ use App\Actions\Comptabilite\EnregistrerEcriture;
 use App\Actions\Comptabilite\TrouverPeriodeOuverte;
 use App\Enums\TypeJournal;
 use App\Models\Exercice;
+use App\Models\Journal;
 use App\Models\Organisation;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -19,9 +21,53 @@ use Illuminate\Validation\ValidationException;
 class ImportBalanceOuverture extends ImportLignesComptables
 {
     public function __construct(
-        private EnregistrerEcriture $enregistrer,
-        private TrouverPeriodeOuverte $periodes,
+        protected EnregistrerEcriture $enregistrer,
+        protected TrouverPeriodeOuverte $periodes,
     ) {}
+
+    /**
+     * Date de l'écriture de reprise, ou null après avoir noté l'erreur.
+     */
+    protected function dateReprise(Organisation $organisation, ?Exercice $exercice, Analyse $analyse): ?CarbonImmutable
+    {
+        if ($exercice === null) {
+            $analyse->erreur(null, 'Choisissez l\'exercice qui reçoit la balance d\'ouverture.');
+
+            return null;
+        }
+
+        return CarbonImmutable::parse($exercice->date_debut->toDateString());
+    }
+
+    protected function typeJournal(): TypeJournal
+    {
+        return TypeJournal::ANouveaux;
+    }
+
+    /**
+     * Classes de comptes reprises, et message pour les autres.
+     *
+     * @return array{0: list<int>, 1: string}
+     */
+    protected function classes(): array
+    {
+        return [[1, 2, 3, 4, 5], 'seuls les comptes de bilan (classes 1 à 5) se reprennent en à-nouveaux.'];
+    }
+
+    protected function signalerDoublon(Organisation $organisation, Journal $journal, CarbonImmutable $date, ?Exercice $exercice, Analyse $analyse): void
+    {
+        if ($exercice !== null && $organisation->ecritures()->where('exercice_id', $exercice->id)->where('journal_id', $journal->id)->exists()) {
+            $analyse->avertissement(null, "L'exercice {$exercice->libelle} a déjà des écritures d'à-nouveaux : vérifiez qu'il ne s'agit pas d'un doublon.");
+        }
+    }
+
+    /**
+     * @return array{reference: string, libelle: string, message: string}
+     */
+    protected function intitules(CarbonImmutable $date): array
+    {
+        return ['reference' => 'IMPORT', 'libelle' => "Balance d'ouverture importée", 'message' => "Balance d'ouverture"];
+    }
 
     public function champs(): array
     {
@@ -40,27 +86,30 @@ class ImportBalanceOuverture extends ImportLignesComptables
 
     protected function analyserLignes(Organisation $organisation, Tableau $tableau, ?Exercice $exercice, Analyse $analyse): void
     {
-        if ($exercice === null) {
-            $analyse->erreur(null, 'Choisissez l\'exercice qui reçoit la balance d\'ouverture.');
+        $date = $this->dateReprise($organisation, $exercice, $analyse);
 
+        if ($date === null) {
             return;
         }
 
-        $journal = $organisation->journaux()->where('type', TypeJournal::ANouveaux)->where('actif', true)->orderBy('code')->first();
+        $type = $this->typeJournal();
+        $journal = $organisation->journaux()->where('type', $type)->where('actif', true)->orderBy('code')->first();
 
         if ($journal === null) {
-            $analyse->erreur(null, 'Aucun journal d\'à-nouveaux actif : créez-en un dans Journaux.');
+            $analyse->erreur(null, 'Aucun journal « '.$type->label().' » actif : créez-en un dans les codes journaux.');
         }
 
         try {
-            $this->periodes->handle($organisation, Carbon::parse($exercice->date_debut->toDateString()));
+            $this->periodes->handle($organisation, Carbon::parse($date->toDateString()));
         } catch (ValidationException $e) {
             $analyse->erreur(null, collect($e->errors())->flatten()->first());
         }
 
-        if ($journal !== null && $organisation->ecritures()->where('exercice_id', $exercice->id)->where('journal_id', $journal->id)->exists()) {
-            $analyse->avertissement(null, "L'exercice {$exercice->libelle} a déjà des écritures d'à-nouveaux : vérifiez qu'il ne s'agit pas d'un doublon.");
+        if ($journal !== null) {
+            $this->signalerDoublon($organisation, $journal, $date, $exercice, $analyse);
         }
+
+        [$classes, $refus] = $this->classes();
 
         $this->preparer($organisation);
         $lignes = [];
@@ -87,8 +136,8 @@ class ImportBalanceOuverture extends ImportLignesComptables
                 continue;
             }
 
-            if (! in_array($compte['classe'], [1, 2, 3, 4, 5], true)) {
-                $analyse->erreur($ligne, "Compte {$compte['numero']} : seuls les comptes de bilan (classes 1 à 5) se reprennent en à-nouveaux.");
+            if (! in_array($compte['classe'], $classes, true)) {
+                $analyse->erreur($ligne, "Compte {$compte['numero']} : {$refus}");
 
                 continue;
             }
@@ -123,7 +172,7 @@ class ImportBalanceOuverture extends ImportLignesComptables
         if ($analyse->erreurs === [] && $journal !== null) {
             $analyse->operations[] = [
                 'journal_id' => $journal->id,
-                'date' => $exercice->date_debut->toDateString(),
+                'date' => $date->toDateString(),
                 'lignes' => $lignes,
             ];
         }
@@ -139,22 +188,24 @@ class ImportBalanceOuverture extends ImportLignesComptables
             'Soldes nuls (ignorés)' => self::nombre($nuls),
             'Total débit' => self::formater($debit),
             'Total crédit' => self::formater($credit),
+            'Date de l\'écriture' => $date->format('d/m/Y'),
         ];
     }
 
     public function importer(Organisation $organisation, User $auteur, Analyse $analyse, ?Exercice $exercice): array
     {
         $operation = $analyse->operations[0];
+        $intitules = $this->intitules(CarbonImmutable::parse($operation['date']));
 
         $ecriture = $this->enregistrer->handle($organisation, $auteur, [
             'journal_id' => $operation['journal_id'],
             'date' => Carbon::parse($operation['date']),
-            'reference' => 'IMPORT',
-            'libelle' => "Balance d'ouverture importée",
+            'reference' => $intitules['reference'],
+            'libelle' => $intitules['libelle'],
         ], $operation['lignes']);
 
         return [
-            'message' => "Balance d'ouverture enregistrée au brouillard (".count($operation['lignes']).' lignes) : vérifiez-la puis validez-la.',
+            'message' => "{$intitules['message']} enregistrée au brouillard (".count($operation['lignes']).' lignes) : vérifiez-la puis validez-la.',
             'url' => route('ecritures.show', $ecriture),
         ];
     }
