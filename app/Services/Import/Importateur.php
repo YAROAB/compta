@@ -6,6 +6,7 @@ use App\Models\Exercice;
 use App\Models\Organisation;
 use App\Models\User;
 use App\Support\Montant;
+use Carbon\CarbonImmutable;
 
 /**
  * Analyse puis importe un type de données. L'analyse n'écrit rien ;
@@ -19,6 +20,12 @@ abstract class Importateur
         // En-têtes des exports Sage 100.
         'ncomptegeneral', 'numerocomptegeneral', 'nocomptegeneral',
     ];
+
+    /**
+     * Date choisie au dépôt du fichier, pour les imports qui en demandent une
+     * (TypeImport::demandeDate).
+     */
+    public ?CarbonImmutable $date = null;
 
     /**
      * Champs reconnus et en-têtes acceptés pour chacun (forme réduite).

@@ -5,6 +5,7 @@ namespace Tests\Feature\Comptabilite;
 use App\Actions\Comptabilite\ChargerPlanComptable;
 use App\Actions\Comptabilite\CreerExercice;
 use App\Actions\Comptabilite\CreerJournauxParDefaut;
+use App\Enums\ModeAmortissement;
 use App\Enums\RoleOrganisation;
 use App\Enums\StatutPeriode;
 use App\Enums\StatutPiece;
@@ -84,7 +85,7 @@ class ImportTest extends TestCase
     public function test_la_page_d_import_s_affiche(): void
     {
         $this->actingAs($this->user)->get(route('imports.index'))
-            ->assertInertia(fn ($page) => $page->component('imports/Index')->has('types', 4)->has('exercices', 1));
+            ->assertInertia(fn ($page) => $page->component('imports/Index')->has('types', 6)->has('exercices', 1));
     }
 
     public function test_le_modele_se_telecharge(): void
@@ -234,6 +235,114 @@ class ImportTest extends TestCase
 
         $this->apercu($jeton)->assertInertia(fn ($page) => $page
             ->where('analyse.erreurs.0.message', fn ($m) => str_contains($m, 'pas équilibrée')));
+    }
+
+    public function test_balance_generale_a_une_date_avec_charges_et_produits(): void
+    {
+        $jeton = $this->deposer('balance_generale', [
+            ['N° compte général', 'Intitulé', 'Mouvements débit', 'Mouvements crédit', 'Soldes débit', 'Soldes crédit'],
+            ['10130000', 'Capital', '', '1 000 000', '', '1 000 000'],
+            ['52110000', 'Banque', '2 500 000', '1 100 000', '1 400 000', ''],
+            ['60110000', 'Achats', '600 000', '', '600 000', ''],
+            ['70610000', 'Services vendus', '', '1 000 000', '', '1 000 000'],
+            ['Total', '', '3 100 000', '3 100 000', '2 000 000', '2 000 000'],
+        ], donnees: ['date' => '2026-06-30']);
+
+        $this->apercu($jeton)->assertInertia(fn ($page) => $page
+            ->where('analyse.peutImporter', true)
+            ->where('analyse.nombreAvertissements', 0)
+            ->where('analyse.resume.0.valeur', '4')
+            ->where('analyse.resume.4.valeur', '30/06/2026'));
+
+        $this->importer($jeton)->assertRedirect();
+
+        $ecriture = $this->organisation->ecritures()->with('lignes.compte', 'journal')->sole();
+        $this->assertSame(TypeJournal::OperationsDiverses, $ecriture->journal->type);
+        $this->assertSame(StatutPiece::Brouillard, $ecriture->statut);
+        $this->assertSame('2026-06-30', $ecriture->date->toDateString());
+        $this->assertSame('BALANCE', $ecriture->reference);
+        $this->assertSame('2000000.00', $ecriture->montant);
+        $this->assertSame('600000.00', $ecriture->lignes->firstWhere('compte.numero', '6011')->debit);
+        $this->assertSame('1000000.00', $ecriture->lignes->firstWhere('compte.numero', '7061')->credit);
+
+        // Une seconde balance sur le même exercice est signalée.
+        $jeton = $this->deposer('balance_generale', [['Compte', 'Solde'], ['5211', '500'], ['7061', '-500']], donnees: ['date' => '2026-09-30']);
+        $this->apercu($jeton)->assertInertia(fn ($page) => $page
+            ->where('analyse.peutImporter', true)
+            ->where('analyse.avertissements.0.message', fn ($m) => str_contains($m, 'contient déjà')));
+    }
+
+    public function test_la_balance_generale_exige_une_date_dans_un_exercice_ouvert(): void
+    {
+        $this->actingAs($this->user)->post(route('imports.store'), [
+            'type' => 'balance_generale',
+            'fichier' => UploadedFile::fake()->createWithContent('b.csv', "Compte;Solde\n5211;10"),
+        ])->assertSessionHasErrors('date');
+
+        $jeton = $this->deposer('balance_generale', [['Compte', 'Solde'], ['5211', '500'], ['7061', '-500']], donnees: ['date' => '2031-06-30']);
+
+        $this->apercu($jeton)->assertInertia(fn ($page) => $page
+            ->where('analyse.peutImporter', false)
+            ->where('analyse.nombreErreurs', 1));
+    }
+
+    public function test_immobilisations_comptes_proposes_et_duree_deduite_du_taux(): void
+    {
+        $this->organisation->immobilisations()->create([
+            'code' => 'ORD-001', 'libelle' => 'Ordinateur', 'compte_id' => $this->compte('2441'),
+            'compte_amortissement_id' => $this->compte('2844'), 'compte_dotation_id' => $this->compte('6813'),
+            'mode' => 'lineaire', 'duree' => 3, 'date_acquisition' => '2025-01-10', 'date_mise_en_service' => '2025-01-10',
+            'valeur_origine' => '900000.00', 'valeur_residuelle' => '0.00',
+        ]);
+
+        $jeton = $this->deposer('immobilisations', [
+            ['Code', 'Désignation', 'Compte', 'Date d\'acquisition', 'Date de mise en service', 'Valeur d\'origine', 'Mode', 'Durée', 'Taux', 'Localisation'],
+            ['VEH-001', 'Véhicule de liaison', '24510000', '20/06/2024', '01/07/2024', '12 000 000', 'Linéaire', '5', '', 'Siège'],
+            ['', 'Mobilier de bureau', '2441', '15/02/2025', '', '1 500 000', '', '', '10 %', ''],
+            ['TER-001', 'Terrain du siège', '2221', '15/03/2020', '', '8 000 000', 'Non amortissable', '', '', ''],
+            ['ORD-001', 'Ordinateur', '2441', '10/01/2025', '', '900 000', 'L', '3', '', ''],
+        ]);
+
+        $this->apercu($jeton)->assertInertia(fn ($page) => $page
+            ->where('analyse.peutImporter', true)
+            ->where('analyse.nombreErreurs', 0)
+            ->where('analyse.resume.0.valeur', '3')
+            ->where('analyse.resume.1.valeur', '1'));
+
+        $this->importer($jeton)->assertRedirect(route('immobilisations.index'));
+
+        $fiches = $this->organisation->immobilisations()->get()->keyBy('code');
+        $this->assertCount(4, $fiches);
+        $this->assertSame($this->compte('2845'), $fiches['VEH-001']->compte_amortissement_id);
+        $this->assertSame($this->compte('6813'), $fiches['VEH-001']->compte_dotation_id);
+        $this->assertSame('2024-07-01', $fiches['VEH-001']->date_mise_en_service->toDateString());
+        $this->assertSame('12000000.00', $fiches['VEH-001']->valeur_origine);
+        $this->assertSame(10, $fiches['IMM0001']->duree);
+        $this->assertSame(ModeAmortissement::Lineaire, $fiches['IMM0001']->mode);
+        $this->assertSame('2025-02-15', $fiches['IMM0001']->date_mise_en_service->toDateString());
+        $this->assertSame(ModeAmortissement::NonAmortissable, $fiches['TER-001']->mode);
+        $this->assertNull($fiches['TER-001']->compte_amortissement_id);
+        $this->assertSame(0, $this->organisation->ecritures()->count());
+    }
+
+    public function test_immobilisations_en_erreur(): void
+    {
+        $jeton = $this->deposer('immobilisations', [
+            ['Code', 'Libellé', 'Compte', 'Date d\'acquisition', 'Date de mise en service', 'Valeur d\'origine', 'Mode', 'Durée'],
+            ['A1', 'Stock classé par erreur', '6011', '01/01/2025', '', '1000', 'Linéaire', '5'],
+            ['A2', 'Sans durée', '2451', '01/01/2025', '', '1000', 'Linéaire', ''],
+            ['A3', 'Dégressif trop court', '2451', '01/01/2025', '', '1000', 'Dégressif', '2'],
+            ['A4', 'Service avant achat', '2451', '01/02/2025', '01/01/2025', '1000', 'Linéaire', '5'],
+            ['A5', 'Valeur nulle', '2451', '01/01/2025', '', '0', 'Linéaire', '5'],
+            ['A5', 'Doublon', '2451', '01/01/2025', '', '1000', 'Linéaire', '5'],
+        ]);
+
+        $this->apercu($jeton)->assertInertia(fn ($page) => $page
+            ->where('analyse.peutImporter', false)
+            ->where('analyse.erreurs', fn ($erreurs) => collect($erreurs)->pluck('ligne')->all() === [2, 3, 4, 5, 6, 7]));
+
+        $this->importer($jeton);
+        $this->assertSame(0, $this->organisation->immobilisations()->count());
     }
 
     public function test_la_balance_exige_un_exercice(): void

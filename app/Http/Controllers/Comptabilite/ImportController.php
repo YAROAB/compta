@@ -9,8 +9,10 @@ use App\Models\Exercice;
 use App\Models\Organisation;
 use App\Services\Import\Analyse;
 use App\Services\Import\FichierIllisible;
+use App\Services\Import\Importateur;
 use App\Services\Import\LecteurTableur;
 use App\Services\Import\Tableau;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -41,6 +43,7 @@ class ImportController extends Controller
                 'description' => $t->description(),
                 'colonnes' => $t->modele()[0],
                 'demandeExercice' => $t->demandeExercice(),
+                'demandeDate' => $t->demandeDate(),
                 'autorise' => $request->user()->can($t->droit(), $organisation),
             ]),
             'exercices' => $organisation->exercices()
@@ -65,7 +68,10 @@ class ImportController extends Controller
                 'nullable',
                 Rule::exists('exercices', 'id')->where('organisation_id', $organisation->id)->where('statut', StatutExercice::Ouvert->value),
             ],
+            'date' => [Rule::requiredIf($type?->demandeDate() ?? false), 'nullable', 'date_format:Y-m-d'],
         ], [
+            'date.required' => 'Indiquez la date d\'arrêté de la balance.',
+            'date.date_format' => 'Date invalide.',
             'fichier.required' => 'Choisissez un fichier.',
             'fichier.max' => 'Le fichier dépasse 10 Mo.',
             'fichier.extensions' => 'Déposez un classeur Excel (.xlsx) ou un fichier texte (.csv, .txt).',
@@ -94,6 +100,7 @@ class ImportController extends Controller
             'extension' => $extension,
             'nom' => mb_substr($fichier->getClientOriginalName(), 0, 255),
             'exercice_id' => isset($donnees['exercice_id']) ? (int) $donnees['exercice_id'] : null,
+            'date' => $type->demandeDate() ? $donnees['date'] : null,
             'user_id' => $request->user()->id,
         ]));
 
@@ -136,7 +143,7 @@ class ImportController extends Controller
             return to_route('imports.show', $import);
         }
 
-        $resultat = app($type->importateur())->importer($organisation, $request->user(), $analyse, $exercice);
+        $resultat = $this->importateur($type, $meta)->importer($organisation, $request->user(), $analyse, $exercice);
 
         $this->supprimer($organisation, $import, $meta['extension']);
         Inertia::flash('toast', ['type' => 'success', 'message' => $resultat['message']]);
@@ -176,7 +183,7 @@ class ImportController extends Controller
     private function analyser(Organisation $organisation, string $jeton, array $meta, LecteurTableur $lecteur): array
     {
         $type = TypeImport::from($meta['type']);
-        $importateur = app($type->importateur());
+        $importateur = $this->importateur($type, $meta);
         $chemin = Storage::disk('local')->path($this->dossier($organisation)."/{$jeton}.{$meta['extension']}");
         $exercice = $meta['exercice_id'] ? $organisation->exercices()->find($meta['exercice_id']) : null;
 
@@ -187,6 +194,17 @@ class ImportController extends Controller
         }
 
         return [$tableau, $importateur->analyser($organisation, $tableau, $exercice), $exercice];
+    }
+
+    /**
+     * @param  array{date?: string|null}  $meta
+     */
+    private function importateur(TypeImport $type, array $meta): Importateur
+    {
+        $importateur = app($type->importateur());
+        $importateur->date = empty($meta['date']) ? null : CarbonImmutable::parse($meta['date']);
+
+        return $importateur;
     }
 
     /**

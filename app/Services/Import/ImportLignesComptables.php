@@ -25,8 +25,8 @@ abstract class ImportLignesComptables extends Importateur
     protected function champsMontants(): array
     {
         return [
-            'soldeDebit' => ['soldedebit', 'soldedebiteur', 'debiteur', 'sd', 'soldefinaldebit'],
-            'soldeCredit' => ['soldecredit', 'soldecrediteur', 'crediteur', 'sc', 'soldefinalcredit'],
+            'soldeDebit' => ['soldedebit', 'soldedebiteur', 'debiteur', 'sd', 'soldefinaldebit', 'soldesdebit', 'soldesdebiteurs', 'soldedebiteurs', 'soldefindebit'],
+            'soldeCredit' => ['soldecredit', 'soldecrediteur', 'crediteur', 'sc', 'soldefinalcredit', 'soldescredit', 'soldescrediteurs', 'soldecrediteurs', 'soldefincredit'],
             'debit' => ['debit', 'montantdebit', 'debits', 'totaldebit', 'mouvementdebit', 'mouvementsdebit', 'd'],
             'credit' => ['credit', 'montantcredit', 'credits', 'totalcredit', 'mouvementcredit', 'mouvementscredit', 'c'],
             'montant' => ['montant', 'solde', 'soldefinal', 'soldecloture', 'soldeaouverture', 'montantsigne'],
