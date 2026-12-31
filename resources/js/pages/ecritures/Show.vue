@@ -350,7 +350,9 @@ const dateValidation = computed(() =>
                         >
                             <Split class="size-3.5" />
                             {{
-                                l.ventilations.length ? 'Modifier' : 'Ventiler'
+                                l.ventilations.length
+                                    ? 'Modifier la ventilation'
+                                    : 'Ventiler'
                             }}
                         </button>
                     </td>

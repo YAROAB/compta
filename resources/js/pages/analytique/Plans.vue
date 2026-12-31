@@ -127,6 +127,15 @@ const supprimable = computed(() => {
         : e.plan !== null && !e.plan.sections.some((s) => s.utilisee);
 });
 
+/** Après un ajout, le curseur revient au code : on enchaîne les sections. */
+function codeSuivant(plan: number) {
+    // La liste se redessine d'abord avec la nouvelle section.
+    setTimeout(
+        () => document.getElementById(`nouvelle-section-${plan}`)?.focus(),
+        50,
+    );
+}
+
 function supprimer() {
     const e = edition.value;
 
@@ -267,10 +276,12 @@ function supprimer() {
                 :options="{ preserveScroll: true }"
                 reset-on-success
                 class="grid gap-1 border-t p-3"
+                @success="codeSuivant(plan.id)"
                 v-slot="{ errors, processing }"
             >
                 <div class="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] gap-2">
                     <Input
+                        :id="`nouvelle-section-${plan.id}`"
                         name="code"
                         maxlength="20"
                         class="uppercase"
