@@ -115,6 +115,16 @@ export const aides = {
             "Un projet financé par un bailleur a son propre budget. On suit ce qui a été dépensé sur chaque ligne budgétaire pour rendre compte de l'utilisation des fonds.",
         source: "Le budget que vous saisissez par projet, et les lignes d'écritures imputées au projet lors de la saisie.",
     },
+    'plans-analytiques': {
+        principe:
+            "La comptabilité générale dit ce qui a été dépensé (le compte). La comptabilité analytique dit pour quoi ou pour qui : un service, une agence, une activité. Un plan analytique est une façon de découper l'organisation, ses sections sont les cases de ce découpage. C'est l'équivalent des plans et sections analytiques de Sage.",
+        source: 'Les plans et les sections que vous créez ici. Ils sont ensuite proposés à la saisie sur les comptes de charges et de produits.',
+    },
+    'balance-analytique': {
+        principe:
+            'La balance analytique reprend les charges (débit) et les produits (crédit) de la période, section par section. Elle montre ce que coûte et ce que rapporte chaque service, agence ou activité. Le « non ventilé » est ce qui figure en comptabilité générale sans avoir été affecté à une section : le total reste donc égal à celui des classes 6 à 8 de la balance générale.',
+        source: "La ventilation choisie sur chaque ligne d'écriture, à la saisie ou après coup depuis la fiche de l'écriture. Seules les écritures validées comptent, sauf si le brouillard est inclus.",
+    },
     journaux: {
         principe:
             "Un journal regroupe les écritures de même nature : achats, ventes, banque, caisse, opérations diverses. Chaque écriture validée y reçoit un numéro qui se suit, sans trou, ce qui garantit qu'aucune n'a été retirée.",

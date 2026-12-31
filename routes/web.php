@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Comptabilite\AccesClientController;
+use App\Http\Controllers\Comptabilite\AnalytiqueController;
 use App\Http\Controllers\Comptabilite\AuditController;
 use App\Http\Controllers\Comptabilite\BalanceAgeeController;
 use App\Http\Controllers\Comptabilite\BudgetController;
@@ -171,6 +172,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('immobilisations/{immobilisation}', [ImmobilisationController::class, 'destroy'])->name('immobilisations.destroy');
         Route::post('immobilisations/{immobilisation}/sortie', [ImmobilisationController::class, 'sortir'])->name('immobilisations.sortir');
         Route::post('exercices/{exercice}/dotations', [ImmobilisationController::class, 'dotations'])->name('immobilisations.dotations');
+
+        Route::get('plans-analytiques', [AnalytiqueController::class, 'index'])->name('plans-analytiques.index');
+        Route::post('plans-analytiques', [AnalytiqueController::class, 'storePlan'])->name('plans-analytiques.store');
+        Route::put('plans-analytiques/{plan}', [AnalytiqueController::class, 'updatePlan'])->name('plans-analytiques.update');
+        Route::delete('plans-analytiques/{plan}', [AnalytiqueController::class, 'destroyPlan'])->name('plans-analytiques.destroy');
+        Route::post('plans-analytiques/{plan}/sections', [AnalytiqueController::class, 'storeSection'])->name('plans-analytiques.sections.store');
+        Route::put('sections-analytiques/{section}', [AnalytiqueController::class, 'updateSection'])->name('sections-analytiques.update');
+        Route::delete('sections-analytiques/{section}', [AnalytiqueController::class, 'destroySection'])->name('sections-analytiques.destroy');
+        Route::put('lignes-ecriture/{ligne}/ventilation', [AnalytiqueController::class, 'ventiler'])->name('lignes-ecriture.ventiler');
+        Route::get('balance-analytique', [AnalytiqueController::class, 'balance'])->name('balance-analytique');
+        Route::get('grand-livre-analytique', [AnalytiqueController::class, 'grandLivre'])->name('grand-livre-analytique');
 
         Route::get('piste-audit', [AuditController::class, 'index'])->name('audit.index');
         Route::get('piste-audit/export', [AuditController::class, 'exporter'])->name('audit.export');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Comptabilite;
 
 use App\Actions\Comptabilite\ContrePasserEcriture;
+use App\Actions\Comptabilite\ControlerVentilation;
 use App\Actions\Comptabilite\EnregistrerEcriture;
 use App\Actions\Comptabilite\ProposerEcriture;
 use App\Actions\Comptabilite\Tracer;
@@ -18,6 +19,7 @@ use App\Models\Journal;
 use App\Models\LigneEcriture;
 use App\Models\Organisation;
 use App\Models\TraceAudit;
+use App\Models\VentilationAnalytique;
 use App\Queries\OptionsSaisie;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -157,6 +159,7 @@ class EcritureController extends Controller
             'lignes.taxe:id,code,libelle',
             'lignes.projet:id,code',
             'lignes.ligneBudgetaire:id,code,libelle',
+            'lignes.ventilations.section:id,plan_analytique_id,code,intitule',
             'auteur:id,name',
             'validateur:id,name',
             'contrepassation:id,contrepassation_de_id,journal_id,numero,statut',
@@ -202,8 +205,16 @@ class EcritureController extends Controller
                     'libelle' => $l->libelle,
                     'debit' => $l->debit,
                     'credit' => $l->credit,
+                    'ventilable' => ControlerVentilation::ventilable($l->compte->numero),
+                    'ventilations' => $l->ventilations->map(fn (VentilationAnalytique $v) => [
+                        'section_id' => $v->section_analytique_id,
+                        'plan_id' => $v->section->plan_analytique_id,
+                        'section' => "{$v->section->code} {$v->section->intitule}",
+                        'montant' => $v->montant,
+                    ]),
                 ]),
             ],
+            'plansAnalytiques' => app(OptionsSaisie::class)->plansAnalytiques($organisation),
             'peutModifier' => $peutSaisir && ! $ecriture->estValidee(),
             'peutValider' => $peutValider && ! $ecriture->estValidee(),
             'peutContrePasser' => $peutValider && $ecriture->estValidee() && $ecriture->contrepassation === null,
@@ -229,7 +240,7 @@ class EcritureController extends Controller
             return to_route('ecritures.show', $ecriture);
         }
 
-        $ecriture->load('lignes');
+        $ecriture->load('lignes.ventilations');
 
         return Inertia::render('ecritures/Edit', [
             ...$this->options($organisation),
@@ -249,6 +260,11 @@ class EcritureController extends Controller
                     'libelle' => $l->libelle ?? '',
                     'debit' => $this->saisie($l->debit),
                     'credit' => $this->saisie($l->credit),
+                    'ventilations' => $l->ventilations->map(fn (VentilationAnalytique $v) => [
+                        'section_id' => $v->section_analytique_id,
+                        // Section seule sur son plan : elle suit le montant de la ligne.
+                        'montant' => $this->saisie($v->montant),
+                    ]),
                 ]),
             ],
         ]);

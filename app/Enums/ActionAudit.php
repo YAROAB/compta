@@ -22,6 +22,7 @@ enum ActionAudit: string
     case RapprochementAnnule = 'rapprochement_annule';
     case Lettrage = 'lettrage';
     case Delettrage = 'delettrage';
+    case VentilationAnalytique = 'ventilation_analytique';
     case ExerciceCree = 'exercice_cree';
     case ExerciceCloture = 'exercice_cloture';
     case ResultatAffecte = 'resultat_affecte';
@@ -47,6 +48,7 @@ enum ActionAudit: string
             self::RapprochementAnnule => 'Rapprochement annulé',
             self::Lettrage => 'Lettrage',
             self::Delettrage => 'Délettrage',
+            self::VentilationAnalytique => 'Ventilation analytique',
             self::ExerciceCree => 'Exercice créé',
             self::ExerciceCloture => 'Exercice clôturé',
             self::ResultatAffecte => 'Résultat affecté',
@@ -67,7 +69,8 @@ enum ActionAudit: string
             self::EcritureCreee, self::EcritureModifiee, self::EcritureSupprimee,
             self::EcritureValidee, self::EcritureContrePassee, self::TvaLiquidee => 'ecritures',
             self::PieceDeposee, self::ReleveImporte, self::ReleveSupprime => 'imports',
-            self::Rapprochement, self::RapprochementAnnule, self::Lettrage, self::Delettrage => 'pointage',
+            self::Rapprochement, self::RapprochementAnnule, self::Lettrage, self::Delettrage,
+            self::VentilationAnalytique => 'pointage',
             self::ExerciceCree, self::ExerciceCloture, self::ResultatAffecte, self::ExerciceRouvert,
             self::PeriodeVerrouillee, self::PeriodeRouverte => 'exercices',
             self::Parametrage, self::OrganisationModifiee => 'parametrage',

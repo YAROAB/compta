@@ -21,7 +21,7 @@ class EnregistrerEcriture
 
     /**
      * @param  array{journal_id: int, date: Carbon, reference: string|null, libelle: string, contrepassation_de_id?: int|null, nature?: string|null, cle_nature?: string|null}  $entete
-     * @param  list<array{compte_id: int, tiers_id: int|null, taxe_id?: int|null, projet_id?: int|null, ligne_budgetaire_id?: int|null, base_taxe?: int|null, libelle: string|null, debit: int, credit: int}>  $lignes  montants en centimes
+     * @param  list<array{compte_id: int, tiers_id: int|null, taxe_id?: int|null, projet_id?: int|null, ligne_budgetaire_id?: int|null, base_taxe?: int|null, libelle: string|null, debit: int, credit: int, ventilations?: list<array{section_id: int, montant: int}>}>  $lignes  montants en centimes
      */
     public function handle(Organisation $organisation, User $auteur, array $entete, array $lignes, ?Ecriture $ecriture = null): Ecriture
     {
@@ -56,7 +56,7 @@ class EnregistrerEcriture
                 $ecriture->lignes()->delete();
             }
 
-            $ecriture->lignes()->createMany(array_map(fn (array $l, int $i) => [
+            $creees = $ecriture->lignes()->createMany(array_map(fn (array $l, int $i) => [
                 'ordre' => $i + 1,
                 'compte_id' => $l['compte_id'],
                 'tiers_id' => $l['tiers_id'],
@@ -68,6 +68,15 @@ class EnregistrerEcriture
                 'debit' => Montant::versDecimal($l['debit']),
                 'credit' => Montant::versDecimal($l['credit']),
             ], $lignes, array_keys($lignes)));
+
+            foreach (array_values($lignes) as $i => $l) {
+                if (! empty($l['ventilations'])) {
+                    $creees[$i]->ventilations()->createMany(array_map(fn (array $v) => [
+                        'section_analytique_id' => $v['section_id'],
+                        'montant' => Montant::versDecimal($v['montant']),
+                    ], $l['ventilations']));
+                }
+            }
 
             return $ecriture;
         });

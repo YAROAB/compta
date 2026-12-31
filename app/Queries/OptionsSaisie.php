@@ -6,7 +6,9 @@ use App\Models\Compte;
 use App\Models\Journal;
 use App\Models\LigneBudgetaire;
 use App\Models\Organisation;
+use App\Models\PlanAnalytique;
 use App\Models\Projet;
+use App\Models\SectionAnalytique;
 use App\Models\Taxe;
 use App\Models\Tiers;
 
@@ -55,9 +57,36 @@ class OptionsSaisie
                     'intitule' => $p->intitule,
                     'lignes' => $p->lignesBudgetaires->map(fn (LigneBudgetaire $l) => ['id' => $l->id, 'code' => $l->code, 'libelle' => $l->libelle]),
                 ]),
+            'plansAnalytiques' => $this->plansAnalytiques($organisation),
             'tiers' => $organisation->tiers()->where('actif', true)->orderBy('nom')
                 ->get(['id', 'code', 'nom', 'compte_id'])
                 ->map(fn (Tiers $t) => ['id' => $t->id, 'code' => $t->code, 'nom' => $t->nom, 'compte_id' => $t->compte_id]),
         ];
+    }
+
+    /**
+     * Plans analytiques actifs et leurs sections actives. Un plan sans
+     * section n'est pas proposé à la saisie.
+     *
+     * @return list<array{id: int, code: string, intitule: string, sections: list<array{id: int, code: string, intitule: string}>}>
+     */
+    public function plansAnalytiques(Organisation $organisation): array
+    {
+        return $organisation->plansAnalytiques()->where('actif', true)
+            ->with(['sections' => fn ($q) => $q->where('actif', true)])
+            ->get()
+            ->filter(fn (PlanAnalytique $p) => $p->sections->isNotEmpty())
+            ->map(fn (PlanAnalytique $p) => [
+                'id' => $p->id,
+                'code' => $p->code,
+                'intitule' => $p->intitule,
+                'sections' => $p->sections->map(fn (SectionAnalytique $s) => [
+                    'id' => $s->id,
+                    'code' => $s->code,
+                    'intitule' => $s->intitule,
+                ])->all(),
+            ])
+            ->values()
+            ->all();
     }
 }

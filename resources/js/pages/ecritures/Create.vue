@@ -10,6 +10,7 @@ import type {
     CompteCompact,
     EcritureSaisie,
     JournalSaisie,
+    PlanAnalytiqueSaisie,
     ProjetSaisie,
     TaxeSaisie,
     TiersSaisie,
@@ -31,6 +32,7 @@ defineProps<{
     tiers: TiersSaisie[];
     taxes: TaxeSaisie[];
     projets: ProjetSaisie[];
+    plansAnalytiques: PlanAnalytiqueSaisie[];
     piece?: {
         id: number;
         nom: string;
@@ -84,6 +86,7 @@ defineProps<{
             :tiers="tiers"
             :taxes="taxes"
             :projets="projets"
+            :plans-analytiques="plansAnalytiques"
             :piece-id="piece?.id ?? null"
             :retour="index()"
             creation

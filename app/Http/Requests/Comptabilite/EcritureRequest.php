@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Comptabilite;
 
+use App\Actions\Comptabilite\ControlerVentilation;
 use App\Models\LigneBudgetaire;
 use App\Models\Organisation;
 use App\Support\Montant;
@@ -14,6 +15,13 @@ use Illuminate\Validation\Validator;
 class EcritureRequest extends FormRequest
 {
     public const LIGNES_MAX = 200;
+
+    /**
+     * Ventilations analytiques contrôlées, par indice de ligne.
+     *
+     * @var array<int, list<array{section_id: int, montant: int}>>
+     */
+    private array $ventilations = [];
 
     protected function prepareForValidation(): void
     {
@@ -67,6 +75,7 @@ class EcritureRequest extends FormRequest
                 Rule::exists('projets', 'id')->where('organisation_id', $organisation->id)->where('actif', true),
             ],
             'lignes.*.ligne_budgetaire_id' => ['nullable', 'integer'],
+            'lignes.*.ventilations' => ['nullable', 'array', 'max:50'],
             'lignes.*.libelle' => ['nullable', 'string', 'max:255'],
             'lignes.*.debit' => ['nullable'],
             'lignes.*.credit' => ['nullable'],
@@ -133,6 +142,7 @@ class EcritureRequest extends FormRequest
                 $this->verifierTiers($validator);
                 $this->verifierTaxes($validator);
                 $this->verifierImputations($validator);
+                $this->verifierVentilations($validator);
 
                 if ($debit !== $credit) {
                     $ecart = number_format(abs($debit - $credit) / 100, 2, ',', ' ');
@@ -236,6 +246,40 @@ class EcritureRequest extends FormRequest
         }
     }
 
+    /**
+     * Ventilation analytique : comptes de gestion seulement, et chaque plan
+     * utilisé reçoit tout le montant de la ligne.
+     */
+    private function verifierVentilations(Validator $validator): void
+    {
+        $lignes = collect((array) $this->input('lignes', []));
+
+        if ($lignes->every(fn ($l) => empty($l['ventilations']))) {
+            return;
+        }
+
+        $controle = app(ControlerVentilation::class);
+        $sections = $controle->sections($this->organisation());
+        $numeros = $this->organisation()->comptes()
+            ->whereIn('id', $lignes->pluck('compte_id')->filter())
+            ->pluck('numero', 'id');
+
+        foreach ($lignes as $i => $ligne) {
+            $resultat = $controle->handle(
+                $ligne['ventilations'] ?? [],
+                Montant::enCentimes($ligne['debit'] ?? null) + Montant::enCentimes($ligne['credit'] ?? null),
+                (string) $numeros->get((int) ($ligne['compte_id'] ?? 0), ''),
+                $sections,
+            );
+
+            if ($resultat['erreur'] !== null) {
+                $validator->errors()->add("lignes.$i.ventilations", $resultat['erreur']);
+            }
+
+            $this->ventilations[$i] = $resultat['ventilations'];
+        }
+    }
+
     public function dateEcriture(): Carbon
     {
         return Carbon::createFromFormat('Y-m-d', (string) $this->input('date'))->startOfDay();
@@ -244,11 +288,13 @@ class EcritureRequest extends FormRequest
     /**
      * Lignes normalisées, montants en centimes.
      *
-     * @return list<array{compte_id: int, tiers_id: int|null, taxe_id: int|null, base_taxe: int|null, projet_id: int|null, ligne_budgetaire_id: int|null, libelle: string|null, debit: int, credit: int}>
+     * @return list<array{compte_id: int, tiers_id: int|null, taxe_id: int|null, base_taxe: int|null, projet_id: int|null, ligne_budgetaire_id: int|null, libelle: string|null, debit: int, credit: int, ventilations: list<array{section_id: int, montant: int}>}>
      */
     public function lignes(): array
     {
-        return array_map(fn (array $l) => [
+        $lignes = array_values((array) $this->validated('lignes'));
+
+        return array_map(fn (array $l, int $i) => [
             'compte_id' => (int) $l['compte_id'],
             'tiers_id' => isset($l['tiers_id']) && $l['tiers_id'] !== '' ? (int) $l['tiers_id'] : null,
             'taxe_id' => isset($l['taxe_id']) && $l['taxe_id'] !== '' ? (int) $l['taxe_id'] : null,
@@ -258,7 +304,8 @@ class EcritureRequest extends FormRequest
             'libelle' => isset($l['libelle']) && trim((string) $l['libelle']) !== '' ? trim((string) $l['libelle']) : null,
             'debit' => Montant::enCentimes($l['debit'] ?? null),
             'credit' => Montant::enCentimes($l['credit'] ?? null),
-        ], array_values((array) $this->validated('lignes')));
+            'ventilations' => $this->ventilations[$i] ?? [],
+        ], $lignes, array_keys($lignes));
     }
 
     private function organisation(): Organisation
