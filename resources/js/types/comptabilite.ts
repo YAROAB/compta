@@ -110,6 +110,16 @@ export type ProjetSaisie = {
     lignes: { id: number; code: string; libelle: string }[];
 };
 
+export type PlanAnalytiqueSaisie = {
+    id: number;
+    code: string;
+    intitule: string;
+    sections: { id: number; code: string; intitule: string }[];
+};
+
+/** Part d'une ligne affectée à une section ; montant vide : toute la ligne. */
+export type VentilationSaisie = { section_id: number; montant: string };
+
 export type LigneSaisie = {
     /** Identifiant local de la ligne, et ligne HT dont dépend une TVA. */
     cle?: string;
@@ -120,6 +130,7 @@ export type LigneSaisie = {
     base_taxe?: string;
     projet_id?: number | null;
     ligne_budgetaire_id?: number | null;
+    ventilations?: VentilationSaisie[];
     libelle: string;
     debit: string;
     credit: string;

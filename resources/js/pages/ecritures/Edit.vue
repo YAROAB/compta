@@ -8,6 +8,7 @@ import type {
     CompteCompact,
     EcritureSaisie,
     JournalSaisie,
+    PlanAnalytiqueSaisie,
     ProjetSaisie,
     TaxeSaisie,
     TiersSaisie,
@@ -30,6 +31,7 @@ const props = defineProps<{
     tiers: TiersSaisie[];
     taxes: TaxeSaisie[];
     projets: ProjetSaisie[];
+    plansAnalytiques: PlanAnalytiqueSaisie[];
 }>();
 
 // Le fil d'Ariane repasse par la fiche que l'on modifie.
@@ -59,6 +61,7 @@ setLayoutProps({
             :tiers="tiers"
             :taxes="taxes"
             :projets="projets"
+            :plans-analytiques="plansAnalytiques"
             :retour="show(ecriture.id)"
         />
     </div>

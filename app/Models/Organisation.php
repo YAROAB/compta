@@ -119,6 +119,14 @@ class Organisation extends Model
     }
 
     /**
+     * @return HasMany<PlanAnalytique, $this>
+     */
+    public function plansAnalytiques(): HasMany
+    {
+        return $this->hasMany(PlanAnalytique::class)->orderBy('code');
+    }
+
+    /**
      * @return HasMany<PieceJustificative, $this>
      */
     public function pieces(): HasMany

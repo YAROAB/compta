@@ -33,7 +33,7 @@ class ContrePasserEcriture
             throw ValidationException::withMessages(['date' => 'La contre-passation ne peut pas précéder l\'écriture annulée.']);
         }
 
-        $lignes = $origine->lignes->map(fn ($l) => [
+        $lignes = $origine->lignes->load('ventilations')->map(fn ($l) => [
             'compte_id' => $l->compte_id,
             'tiers_id' => $l->tiers_id,
             'taxe_id' => $l->taxe_id,
@@ -44,6 +44,11 @@ class ContrePasserEcriture
             'libelle' => $l->libelle,
             'debit' => Montant::enCentimes($l->credit),
             'credit' => Montant::enCentimes($l->debit),
+            // Même ventilation analytique, dans le sens inverse comme la ligne.
+            'ventilations' => $l->ventilations->map(fn ($v) => [
+                'section_id' => $v->section_analytique_id,
+                'montant' => Montant::enCentimes($v->montant),
+            ])->all(),
         ])->all();
 
         return $this->enregistrer->handle($origine->organisation, $auteur, [

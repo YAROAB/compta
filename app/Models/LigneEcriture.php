@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -70,6 +71,16 @@ class LigneEcriture extends Model
     public function ligneBudgetaire(): BelongsTo
     {
         return $this->belongsTo(LigneBudgetaire::class);
+    }
+
+    /**
+     * Ventilation analytique de la ligne, section par section.
+     *
+     * @return HasMany<VentilationAnalytique, $this>
+     */
+    public function ventilations(): HasMany
+    {
+        return $this->hasMany(VentilationAnalytique::class)->orderBy('id');
     }
 
     /**

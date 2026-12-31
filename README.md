@@ -60,5 +60,6 @@ Voir [CLAUDE.md](CLAUDE.md).
 - Balance, grand livre, exports CSV, recettes et dépenses (système minimal de trésorerie).
 - Bilan, compte de résultat, tableau des flux de trésorerie, notes annexes.
 - Clôture d'exercice et à-nouveaux ; suivi des projets par bailleur et ligne budgétaire.
+- Comptabilité analytique : plans et sections, ventilation des charges et des produits à la saisie (ou après validation), balance et grand livre analytiques.
 
 Hors périmètre à ce jour : DSF (liasse fiscale) et paie.

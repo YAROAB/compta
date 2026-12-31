@@ -11,6 +11,8 @@ import {
     Library,
     NotebookPen,
     BookOpen,
+    ChartPie,
+    Network,
     Landmark,
     Link2,
     Scale,
@@ -43,7 +45,13 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { balance, dashboard, grandLivre, recettesDepenses } from '@/routes';
+import {
+    balance,
+    balanceAnalytique,
+    dashboard,
+    grandLivre,
+    recettesDepenses,
+} from '@/routes';
 import { index as budget } from '@/routes/budget';
 import { index as accesClients } from '@/routes/acces-clients';
 import { index as audit } from '@/routes/audit';
@@ -52,6 +60,7 @@ import { index as depot } from '@/routes/depot';
 import { index as ecritures } from '@/routes/ecritures';
 import { index as etats } from '@/routes/etats';
 import { index as pieces } from '@/routes/pieces';
+import { index as plansAnalytiques } from '@/routes/plans-analytiques';
 import { index as projets } from '@/routes/projets';
 import { index as exercices } from '@/routes/exercices';
 import { index as imports } from '@/routes/imports';
@@ -100,6 +109,11 @@ const groupes = computed<NavGroup[]>(() => {
         { title: 'Plan comptable', href: comptes(), icon: BookText },
         { title: 'Plan tiers', href: tiers(), icon: Users },
         { title: 'Codes journaux', href: journaux(), icon: Library },
+        {
+            title: 'Plans analytiques',
+            href: plansAnalytiques(),
+            icon: Network,
+        },
         { title: 'Import de données', href: imports(), icon: Upload },
     ];
 
@@ -177,6 +191,11 @@ const groupes = computed<NavGroup[]>(() => {
                 { title: 'Grand livre', href: grandLivre(), icon: BookOpen },
                 { title: 'Balance', href: balance(), icon: Scale },
                 { title: 'Balance âgée', href: balanceAgee(), icon: Hourglass },
+                {
+                    title: 'Balance analytique',
+                    href: balanceAnalytique(),
+                    icon: ChartPie,
+                },
                 {
                     title: 'Recettes et dépenses',
                     href: recettesDepenses(),

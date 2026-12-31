@@ -6,6 +6,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import CompteSelect from '@/components/CompteSelect.vue';
 import InputError from '@/components/InputError.vue';
 import NativeSelect from '@/components/NativeSelect.vue';
+import VentilationAnalytique from '@/components/VentilationAnalytique.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -34,6 +35,7 @@ import type {
     EcritureSaisie,
     JournalSaisie,
     LigneSaisie,
+    PlanAnalytiqueSaisie,
     ProjetSaisie,
     TaxeSaisie,
     TiersSaisie,
@@ -47,6 +49,7 @@ const props = defineProps<{
     tiers: TiersSaisie[];
     taxes: TaxeSaisie[];
     projets?: ProjetSaisie[];
+    plansAnalytiques?: PlanAnalytiqueSaisie[];
     creation?: boolean;
     pieceId?: number | null;
     /** Page où revenir quand on abandonne la saisie. */
@@ -65,6 +68,7 @@ const ligneVide = (compte_id: number | null = null): LigneSaisie => ({
     base_taxe: '',
     projet_id: null,
     ligne_budgetaire_id: null,
+    ventilations: [],
     libelle: '',
     debit: '',
     credit: '',
@@ -73,10 +77,33 @@ const ligneVide = (compte_id: number | null = null): LigneSaisie => ({
 const journalParId = (id: number | null) =>
     props.journaux.find((j) => j.id === id) ?? null;
 
+/**
+ * Une section seule sur son plan suit le montant de la ligne : son montant
+ * reste vide, le serveur lui donne toute la ligne.
+ */
+function ventilationsInitiales(ligne: LigneSaisie) {
+    const ventilations = ligne.ventilations ?? [];
+    const planDe = (section: number) =>
+        (props.plansAnalytiques ?? []).find((p) =>
+            p.sections.some((s) => s.id === section),
+        )?.id;
+
+    return ventilations.map((v) => ({
+        ...v,
+        montant:
+            ventilations.filter(
+                (w) => planDe(w.section_id) === planDe(v.section_id),
+            ).length === 1
+                ? ''
+                : v.montant,
+    }));
+}
+
 function lignesInitiales(): LigneSaisie[] {
     if (props.valeurs.lignes.length > 0) {
         return props.valeurs.lignes.map((l) => ({
             ...l,
+            ventilations: ventilationsInitiales(l),
             cle: nouvelleCle(),
             source: null,
         }));
@@ -158,6 +185,10 @@ function changerCompte(ligne: LigneSaisie, compte: number | null) {
         ligne.tiers_id = null;
     }
 
+    if (!ventilable(ligne)) {
+        ligne.ventilations = [];
+    }
+
     form.lignes.filter((l) => l.source === ligne.cle).forEach(synchroniserTva);
 }
 
@@ -202,6 +233,18 @@ function imputer(ligne: LigneSaisie, valeur: string) {
         ligne.ligne_budgetaire_id = null;
         ligne.projet_id = valeur ? id : null;
     }
+}
+
+/* ---------- Analytique ---------- */
+
+/** Charge ou produit (classes 6 à 8), dans un dossier qui a des sections. */
+function ventilable(ligne: LigneSaisie) {
+    const numero = numeroParId.value.get(ligne.compte_id ?? 0) ?? '';
+
+    return (
+        (props.plansAnalytiques ?? []).length > 0 &&
+        ['6', '7', '8'].includes(numero[0] ?? '')
+    );
 }
 
 /* ---------- TVA ---------- */
@@ -838,21 +881,44 @@ function enregistrer(apres = '') {
                     </div>
 
                     <div
-                        v-if="optionsImputation.length"
+                        v-if="optionsImputation.length || ventilable(ligne)"
                         class="grid gap-1 md:col-span-4 md:col-start-2 md:row-start-2"
                     >
-                        <Label :for="`projet-${i}`" class="sr-only"
-                            >Projet</Label
-                        >
-                        <NativeSelect
-                            :id="`projet-${i}`"
-                            :model-value="imputation(ligne)"
-                            :options="optionsImputation"
-                            placeholder="Projet / ligne budgétaire (facultatif)"
-                            class="h-8 text-sm"
-                            @update:model-value="(v) => imputer(ligne, v)"
-                        />
+                        <div class="flex flex-wrap items-start gap-2">
+                            <div
+                                v-if="optionsImputation.length"
+                                class="min-w-44 flex-1"
+                            >
+                                <Label :for="`projet-${i}`" class="sr-only"
+                                    >Projet</Label
+                                >
+                                <NativeSelect
+                                    :id="`projet-${i}`"
+                                    :model-value="imputation(ligne)"
+                                    :options="optionsImputation"
+                                    placeholder="Projet / ligne budgétaire (facultatif)"
+                                    class="h-8 text-sm"
+                                    @update:model-value="
+                                        (v) => imputer(ligne, v)
+                                    "
+                                />
+                            </div>
+                            <VentilationAnalytique
+                                v-if="ventilable(ligne)"
+                                :id="`analytique-${i}`"
+                                :plans="plansAnalytiques ?? []"
+                                :model-value="ligne.ventilations ?? []"
+                                :montant="
+                                    enCentimes(ligne.debit) +
+                                    enCentimes(ligne.credit)
+                                "
+                                @update:model-value="
+                                    (v) => (ligne.ventilations = v)
+                                "
+                            />
+                        </div>
                         <InputError :message="erreurLigne(i, 'projet_id')" />
+                        <InputError :message="erreurLigne(i, 'ventilations')" />
                     </div>
 
                     <div class="flex items-center justify-end gap-1">

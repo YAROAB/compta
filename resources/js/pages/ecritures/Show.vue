@@ -5,15 +5,18 @@ import {
     CheckCircle2,
     History,
     Pencil,
+    Split,
     Trash2,
     Undo2,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import AnalytiqueController from '@/actions/App/Http/Controllers/Comptabilite/AnalytiqueController';
 import EcritureController from '@/actions/App/Http/Controllers/Comptabilite/EcritureController';
 import ModeleEcritureController from '@/actions/App/Http/Controllers/Comptabilite/ModeleEcritureController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PlanningModeleFields from '@/components/PlanningModeleFields.vue';
+import VentilationAnalytique from '@/components/VentilationAnalytique.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,7 +36,7 @@ import {
     formatMontant,
 } from '@/lib/format';
 import { edit, index, show } from '@/routes/ecritures';
-import type { Option } from '@/types';
+import type { Option, PlanAnalytiqueSaisie, VentilationSaisie } from '@/types';
 
 defineOptions({
     layout: {
@@ -54,6 +57,13 @@ type Ligne = {
     libelle: string | null;
     debit: string;
     credit: string;
+    ventilable: boolean;
+    ventilations: {
+        section_id: number;
+        plan_id: number;
+        section: string;
+        montant: string;
+    }[];
 };
 
 type Lien = { id: number; numero: string | null };
@@ -90,6 +100,7 @@ const props = defineProps<{
         | null;
     peutSaisir?: boolean;
     periodicites?: Option[];
+    plansAnalytiques?: PlanAnalytiqueSaisie[];
 }>();
 
 const enregistrementModele = ref(false);
@@ -133,9 +144,62 @@ const details = (l: Ligne) =>
         l.libelle,
         l.taxe ? `${l.taxe.libelle} sur ${formatMontant(l.taxe.base)}` : null,
         l.imputation ? `Projet ${l.imputation}` : null,
+        analytique(l),
     ]
         .filter(Boolean)
         .join(' · ');
+
+/* ---------- Ventilation analytique ---------- */
+
+/** « Analytique : SIEGE Siège (60 000), ZINDER Agence (40 000) » */
+function analytique(l: Ligne) {
+    if (l.ventilations.length === 0) {
+        return null;
+    }
+
+    const seule = l.ventilations.length === 1;
+
+    return `Analytique : ${l.ventilations
+        .map((v) =>
+            seule ? v.section : `${v.section} (${formatMontant(v.montant)})`,
+        )
+        .join(', ')}`;
+}
+
+const peutVentiler = (l: Ligne) =>
+    !!props.peutSaisir &&
+    l.ventilable &&
+    (props.plansAnalytiques ?? []).length > 0;
+
+const ligneVentilee = ref<Ligne | null>(null);
+const ventilations = ref<VentilationSaisie[]>([]);
+
+function ouvrirVentilation(l: Ligne) {
+    // Section seule sur son plan : elle suit le montant de la ligne.
+    ventilations.value = l.ventilations.map((v) => ({
+        section_id: v.section_id,
+        montant:
+            l.ventilations.filter((w) => w.plan_id === v.plan_id).length === 1
+                ? ''
+                : String(Number(v.montant)).replace('.', ','),
+    }));
+    ligneVentilee.value = l;
+}
+
+function ventiler() {
+    if (!ligneVentilee.value) {
+        return;
+    }
+
+    router.put(
+        AnalytiqueController.ventiler(ligneVentilee.value.id).url,
+        { ventilations: ventilations.value },
+        { ...options, onSuccess: () => (ligneVentilee.value = null) },
+    );
+}
+
+const centimes = (l: Ligne) =>
+    Math.round((Number(l.debit) + Number(l.credit)) * 100);
 
 const montant = (valeur: string) =>
     Number(valeur) === 0 ? '' : formatMontant(valeur);
@@ -223,12 +287,22 @@ const dateValidation = computed(() =>
                         {{ l.compte_libelle }}
                     </span>
                 </div>
-                <p
-                    v-if="l.tiers || l.libelle || l.taxe || l.imputation"
-                    class="text-sm text-muted-foreground"
-                >
+                <p v-if="details(l)" class="text-sm text-muted-foreground">
                     {{ details(l) }}
                 </p>
+                <button
+                    v-if="peutVentiler(l)"
+                    type="button"
+                    class="flex items-center gap-1 justify-self-start text-sm underline underline-offset-4"
+                    @click="ouvrirVentilation(l)"
+                >
+                    <Split class="size-3.5" />
+                    {{
+                        l.ventilations.length
+                            ? 'Modifier la ventilation'
+                            : 'Ventiler'
+                    }}
+                </button>
                 <p class="text-right tabular-nums">
                     <span v-if="Number(l.debit)">
                         <span class="text-xs text-muted-foreground">Débit</span>
@@ -268,6 +342,17 @@ const dateValidation = computed(() =>
                     </td>
                     <td class="p-2 text-muted-foreground">
                         {{ details(l) }}
+                        <button
+                            v-if="peutVentiler(l)"
+                            type="button"
+                            class="ml-1 inline-flex items-center gap-1 text-foreground underline underline-offset-4"
+                            @click="ouvrirVentilation(l)"
+                        >
+                            <Split class="size-3.5" />
+                            {{
+                                l.ventilations.length ? 'Modifier' : 'Ventiler'
+                            }}
+                        </button>
                     </td>
                     <td class="p-2 text-right tabular-nums">
                         {{ montant(l.debit) }}
@@ -403,6 +488,39 @@ const dateValidation = computed(() =>
             <DialogFooter>
                 <Button :disabled="enCours" @click="contrePasser">
                     Créer la contre-passation
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog
+        :open="ligneVentilee !== null"
+        @update:open="(v: boolean) => !v && (ligneVentilee = null)"
+    >
+        <DialogContent v-if="ligneVentilee">
+            <DialogHeader>
+                <DialogTitle>
+                    Ventilation analytique · {{ ligneVentilee.compte }}
+                </DialogTitle>
+                <DialogDescription>
+                    {{ ligneVentilee.compte_libelle }} ·
+                    {{ formatMontant(centimes(ligneVentilee) / 100) }}. La
+                    ventilation se corrige à tout moment, même sur une écriture
+                    validée : elle ne change ni le compte ni le montant.
+                </DialogDescription>
+            </DialogHeader>
+            <div class="flex flex-col gap-2">
+                <VentilationAnalytique
+                    id="ventilation"
+                    v-model="ventilations"
+                    :plans="plansAnalytiques ?? []"
+                    :montant="centimes(ligneVentilee)"
+                />
+            </div>
+            <InputError :message="erreurs.ventilations" />
+            <DialogFooter>
+                <Button :disabled="enCours" @click="ventiler">
+                    Enregistrer la ventilation
                 </Button>
             </DialogFooter>
         </DialogContent>
